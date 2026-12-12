@@ -14,7 +14,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.*
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,7 +50,6 @@ fun parseHex(value: String): Int? = value.removePrefix("#").takeIf {
     it.matches(Regex("[0-9a-fA-F]{6}"))
 }?.toInt(16)
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Customization(browser: BrowserModel, hidden: Boolean, changeHidden: (Boolean) -> Unit) {
     val library by browser.library.collectAsStateWithLifecycle()
@@ -74,18 +75,34 @@ fun Customization(browser: BrowserModel, hidden: Boolean, changeHidden: (Boolean
         }
     }
     Group(R.string.accent) {
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            accents.forEachIndexed { index, rgb ->
-                val active = !style.dynamic && style.rgb == rgb
-                Column(Modifier.widthIn(min = 54.dp).clip(MaterialTheme.shapes.small)
-                    .semantics { selected = active }.clickable {
-                        editing = false
-                        browser.style(style.copy(rgb = rgb, dynamic = false))
-                    }.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(38.dp).background(color(rgb), CircleShape), contentAlignment = Alignment.Center) {
-                        if (active) Icon(Icons.Default.Check, null, tint = Color.Black)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val labelWidth = 88.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+            val columns = (maxWidth / labelWidth).toInt().coerceIn(1, 3)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                accents.indices.chunked(columns).forEach { row ->
+                    Row(Modifier.fillMaxWidth()) {
+                        row.forEach { index ->
+                            val rgb = accents[index]
+                            val active = !style.dynamic && style.rgb == rgb
+                            Column(
+                                Modifier.weight(1f).clip(MaterialTheme.shapes.small)
+                                    .semantics { selected = active }
+                                    .clickable {
+                                        editing = false
+                                        browser.style(style.copy(rgb = rgb, dynamic = false))
+                                    }.padding(vertical = 6.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Box(Modifier.size(38.dp).background(color(rgb), CircleShape),
+                                    contentAlignment = Alignment.Center) {
+                                    if (active) Icon(Icons.Default.Check, null, tint = Color.Black)
+                                }
+                                Text(names[index], style = MaterialTheme.typography.labelSmall,
+                                    textAlign = TextAlign.Center)
+                            }
+                        }
                     }
-                    Text(names[index], style = MaterialTheme.typography.labelSmall)
                 }
             }
         }

@@ -11,7 +11,7 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.1.21-BFA1FF?style=flat-square&labelColor=212121)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack-Compose-82B1FF?style=flat-square&labelColor=212121)
 
-**[Скачать APK · v1.0.0 · 2.65 MiB](https://github.com/oospja/PureFiles/releases/download/v1.0.0/PureFiles-1.0.0.apk)**　·　[Релизы](https://github.com/oospja/PureFiles/releases)　·　[Сообщить об ошибке](https://github.com/oospja/PureFiles/issues/new)
+**[Скачать APK · v1.0.1 · 2.64 MiB](https://github.com/oospja/PureFiles/releases/download/v1.0.1/PureFiles-1.0.1.apk)**　·　[Релизы](https://github.com/oospja/PureFiles/releases)　·　[Сообщить об ошибке](https://github.com/oospja/PureFiles/issues/new)
 
 </div>
 
@@ -35,7 +35,7 @@
 
 ## Установка и обновление
 
-1. Скачайте [подписанный APK](https://github.com/oospja/PureFiles/releases/download/v1.0.0/PureFiles-1.0.0.apk) на устройство с Android 11 или новее.
+1. Скачайте [подписанный APK](https://github.com/oospja/PureFiles/releases/download/v1.0.1/PureFiles-1.0.1.apk) на устройство с Android 11 или новее.
 2. Откройте файл. Если Android запросит разрешение на установку из этого источника, его можно отключить сразу после установки.
 3. Запустите **«Мои файлы»**. Для чтения отдельной папки выберите её через системное окно. Полный доступ нужен для управления файлами в общей памяти.
 
@@ -52,10 +52,10 @@
 
 ## Проверка APK
 
-**SHA-256 · PureFiles-1.0.0.apk**
+**SHA-256 · PureFiles-1.0.1.apk**
 
 ```text
-22a371a898679f335552f5eeed1c395e6444e21f5eef19e98a283f83c763f825
+fe4b559b630169175449f926343f9e1c1aea34ccb2c8bb96a934cc533253fd03
 ```
 
 ## Сборка из исходников

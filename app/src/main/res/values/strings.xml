@@ -116,7 +116,7 @@
     <string name="appearance">Appearance</string>
     <string-array name="categories"><item>Photos</item><item>Videos</item><item>Music</item><item>Documents</item><item>Downloads</item><item>APK</item><item>Archives</item></string-array>
     <string-array name="modes"><item>AMOLED</item><item>Dark</item><item>Light</item><item>System</item></string-array>
-    <string-array name="accents"><item>Green</item><item>Blue</item><item>Orange</item><item>Purple</item><item>Teal</item><item>Pink</item></string-array>
+    <string-array name="accents"><item>Green</item><item>Teal</item><item>Blue</item><item>Purple</item><item>Pink</item><item>Orange</item></string-array>
     <string name="trash">Trash</string>
     <string name="to_trash">Move to trash</string>
     <string name="trash_warning">Clearing app data or uninstalling PureFiles permanently deletes trash contents. Restore from Settings → Trash. Existing files are kept under separate names.</string>

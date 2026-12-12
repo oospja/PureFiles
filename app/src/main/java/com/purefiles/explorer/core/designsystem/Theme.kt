@@ -17,7 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.purefiles.explorer.data.Appearance
 
 val LocalAppearance = compositionLocalOf { Appearance() }
-val accents = listOf(0xA6E87A, 0x82B1FF, 0xFFB36B, 0xC5A3FF, 0x64D8CB, 0xF6A2C9)
+val accents = listOf(0xA6E87A, 0x64D8CB, 0x82B1FF, 0xC5A3FF, 0xF6A2C9, 0xFFB36B)
 private val categories = listOf(0xA6E87A,0xC5A3FF,0xF6A2C9,0x82B1FF,0x79DDB1,0x8EDBA2,0xF2C078)
 fun color(rgb: Int) = Color(rgb or 0xff000000.toInt())
 

@@ -116,7 +116,7 @@
     <string name="appearance">Оформление</string>
     <string-array name="categories"><item>Фото</item><item>Видео</item><item>Музыка</item><item>Документы</item><item>Загрузки</item><item>APK</item><item>Архивы</item></string-array>
     <string-array name="modes"><item>AMOLED</item><item>Тёмная</item><item>Светлая</item><item>Системная</item></string-array>
-    <string-array name="accents"><item>Зелёный</item><item>Синий</item><item>Оранжевый</item><item>Фиолетовый</item><item>Бирюзовый</item><item>Розовый</item></string-array>
+    <string-array name="accents"><item>Зелёный</item><item>Бирюзовый</item><item>Синий</item><item>Фиолетовый</item><item>Розовый</item><item>Оранжевый</item></string-array>
     <string name="trash">Корзина</string>
     <string name="to_trash">В корзину</string>
     <string name="trash_warning">Очистка данных или удаление PureFiles уничтожит содержимое корзины. Восстановление — в Настройках → Корзина. При совпадении имён сохраняются обе версии.</string>

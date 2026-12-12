@@ -1,5 +1,10 @@
 # Изменения PureFiles
 
+## 1.0.1 · 13.12.2026
+
+- Акцентные цвета расположены по оттенкам в сетке с равными колонками. При крупном шрифте число колонок уменьшается.
+- Accent colors are ordered by hue in equal-width columns. The grid adapts to larger text.
+
 ## 1.0.0 · 13.12.2026
 
 **English** · First signed release. Local file management, search, trash, ZIP archives, previews, AMOLED themes and Android file picker integration. Includes startup and navigation profiles. See [installation and upgrade notes](README.en.md#install-and-update).

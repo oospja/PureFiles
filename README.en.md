@@ -11,7 +11,7 @@ No ads, accounts or Internet permission
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.1.21-BFA1FF?style=flat-square&labelColor=212121)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack-Compose-82B1FF?style=flat-square&labelColor=212121)
 
-**[Download APK · v1.0.0 · 2.65 MiB](https://github.com/oospja/PureFiles/releases/download/v1.0.0/PureFiles-1.0.0.apk)**　·　[Releases](https://github.com/oospja/PureFiles/releases)　·　[Report a bug](https://github.com/oospja/PureFiles/issues/new)
+**[Download APK · v1.0.1 · 2.64 MiB](https://github.com/oospja/PureFiles/releases/download/v1.0.1/PureFiles-1.0.1.apk)**　·　[Releases](https://github.com/oospja/PureFiles/releases)　·　[Report a bug](https://github.com/oospja/PureFiles/issues/new)
 
 </div>
 
@@ -35,7 +35,7 @@ Screenshots show the Russian interface on a Redmi Note 14 Pro 4G running Android
 
 ## Install and update
 
-1. Download the [signed APK](https://github.com/oospja/PureFiles/releases/download/v1.0.0/PureFiles-1.0.0.apk) on Android 11 or later.
+1. Download the [signed APK](https://github.com/oospja/PureFiles/releases/download/v1.0.1/PureFiles-1.0.1.apk) on Android 11 or later.
 2. Open the file. If Android asks you to allow installs from this source, you can turn the permission off again after installation.
 3. Open **PureFiles**. Choose a folder through the system picker for read-only access. Grant all-files access to manage shared storage.
 
@@ -52,10 +52,10 @@ Keep the app open during long operations. Text previews support up to 1 MiB. Enc
 
 ## Verify the APK
 
-**SHA-256 · PureFiles-1.0.0.apk**
+**SHA-256 · PureFiles-1.0.1.apk**
 
 ```text
-22a371a898679f335552f5eeed1c395e6444e21f5eef19e98a283f83c763f825
+fe4b559b630169175449f926343f9e1c1aea34ccb2c8bb96a934cc533253fd03
 ```
 
 ## Build from source
