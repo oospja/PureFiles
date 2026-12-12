@@ -95,7 +95,6 @@
     <string name="show_all">Показать все</string>
     <string name="pin">В избранное</string>
     <string name="unpin">Убрать из избранного</string>
-    <string name="personalize">Кастомизация</string>
     <string name="mode">Режим темы</string>
     <string name="dynamic_color">Динамические цвета</string>
     <string name="accent">Акцентный цвет</string>
@@ -126,8 +125,8 @@
     <string name="restore">Восстановить</string>
     <string name="trash_error">Проверьте права доступа и наличие исходной папки.</string>
     <string name="pack_zip">Создать ZIP</string>
-    <string name="extract_zip">Распаковать ZIP</string>
-    <string name="archive_policy">Будет создан новый архив или папка. Существующие файлы сохранятся. Лимит — 10 000 объектов и 2 ГиБ без сжатия.</string>
+    <string name="extract_archive">Распаковать архив</string>
+    <string name="archive_policy">Будет создан новый файл или папка. Существующие файлы сохранятся. Лимит — 10 000 объектов и 2 ГиБ без сжатия.</string>
     <string name="zip_empty">Пустой архив</string>
     <string name="prev_page">Назад</string>
     <string name="next_page">Далее</string>
@@ -137,4 +136,27 @@
     <string name="documents_root">Загрузки · Только чтение</string>
     <string name="transfer_interrupted">Проверьте последнюю операцию</string>
     <string name="check_transfer">PureFiles закрылся до сохранения результата. Перед повтором проверьте исходную папку, место назначения и корзину. Могли остаться скрытые временные файлы .part.</string>
+    <string name="media_play">Воспроизвести</string>
+    <string name="media_pause">Пауза</string>
+    <string name="media_position">Позиция воспроизведения</string>
+    <string name="media_error">Не удалось воспроизвести файл. Проверьте доступ и поддержку формата.</string>
+    <string name="media_focus">Звук занят. Попробуйте ещё раз.</string>
+    <string name="scan_folder">Размер папки</string>
+    <string name="scan_progress">Проверено файлов: %1$d</string>
+    <string name="scan_stats">Файлов: %1$d · Папок: %2$d</string>
+    <string name="scan_hidden">Без скрытых объектов</string>
+    <string name="scan_skipped">Пропущено: %1$d. Результаты неполные.</string>
+    <string name="scan_duplicates">Найти дубликаты</string>
+    <string name="scan_found">Групп дубликатов: %1$d</string>
+    <string name="scan_group">Группа %1$d</string>
+    <string name="removable_storage">Карта SD и USB-накопители</string>
+    <string name="removable_hint">Выберите папку для чтения. Она заменит ранее выбранную папку.</string>
+    <string name="settings_export">Экспорт настроек</string>
+    <string name="settings_import">Импорт настроек</string>
+    <string name="settings_replace">Заменить оформление, сортировку, вид списка и показ скрытых файлов? Избранное, история и разрешения не изменятся.</string>
+    <string name="settings_failure">Не удалось перенести настройки. Проверьте файл и права доступа.</string>
+    <string name="settings_app">Приложение</string>
+    <string name="settings_transfer">Перенос настроек</string>
+    <string name="trash_hint">Восстановление и удаление файлов</string>
+    <string name="folder_hint">Чтение через системное окно</string>
 </resources>

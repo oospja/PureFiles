@@ -33,6 +33,36 @@ class ArchiveTest {
         assertEquals("one", output.resolve("tree/фото").readText())
     }
 
+    @Test fun gzipPublishesOnlyVerifiedFiles() {
+        val src = root.resolve("notes.txt.GZ")
+        GZIPOutputStream(src.outputStream()).use { it.write("example".toByteArray()) }
+        val original = root.resolve("notes.txt").apply { writeText("keep") }
+        val out = runBlocking { archives.run(listOf(src), root, true) {} }
+        assertEquals("example", out.readText())
+        assertEquals("keep", original.readText())
+        val before = root.list()!!.toSet()
+        assertThrows(CancellationException::class.java) {
+            runBlocking { archives.run(listOf(src), root, true) { throw CancellationException() } }
+        }
+        val broken = src.readBytes()
+        broken[broken.size - 8] = (broken[broken.size - 8].toInt() xor 1).toByte()
+        src.writeBytes(broken)
+        assertThrows(IOException::class.java) {
+            runBlocking { archives.run(listOf(src), root, true) {} }
+        }
+        assertEquals(before, root.list()!!.toSet())
+    }
+
+    @Test fun jarUsesZipSafetyChecks() {
+        val file = root.resolve("sample.jar")
+        assertTrue(zip("assets/item").renameTo(file))
+        val out = runBlocking { archives.run(listOf(file), root, true) {} }
+        assertEquals(42, out.resolve("assets/item").readBytes().single().toInt())
+        assertTrue(canExtract(file.name))
+        assertTrue(canExtract("fixture.GZIP"))
+        assertFalse(canExtract("sample.jar.exe"))
+    }
+
     @Test fun traversalAndAliases() {
         for (name in listOf("../escape", "/test", "dir/../../escape", "C:/bad", "a//b", "a\\b", "GOOD")) {
             val archive = zip("good", name)

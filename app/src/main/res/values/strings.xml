@@ -95,7 +95,6 @@
     <string name="show_all">Show all</string>
     <string name="pin">Add to favorites</string>
     <string name="unpin">Remove from favorites</string>
-    <string name="personalize">Customization</string>
     <string name="mode">Theme</string>
     <string name="dynamic_color">Dynamic colors</string>
     <string name="accent">Accent color</string>
@@ -126,8 +125,8 @@
     <string name="restore">Restore</string>
     <string name="trash_error">Check access and whether the original folder exists.</string>
     <string name="pack_zip">Create ZIP</string>
-    <string name="extract_zip">Extract ZIP</string>
-    <string name="archive_policy">A new archive or folder will be created. Existing items will be kept. Limit 10,000 entries and 2 GiB unpacked.</string>
+    <string name="extract_archive">Extract archive</string>
+    <string name="archive_policy">A new file or folder will be created. Existing items will be kept. Limit 10,000 entries and 2 GiB unpacked.</string>
     <string name="zip_empty">Empty ZIP</string>
     <string name="prev_page">Previous</string>
     <string name="next_page">Next</string>
@@ -137,4 +136,27 @@
     <string name="documents_root">Downloads · Read only</string>
     <string name="transfer_interrupted">Check the last operation</string>
     <string name="check_transfer">PureFiles closed before recording the result. Check the original folder, destination and trash before retrying. Hidden .part files may remain.</string>
+    <string name="media_play">Play</string>
+    <string name="media_pause">Pause</string>
+    <string name="media_position">Playback position</string>
+    <string name="media_error">Cannot play this file. Check access and codec support.</string>
+    <string name="media_focus">Audio is in use. Try again.</string>
+    <string name="scan_folder">Folder size</string>
+    <string name="scan_progress">Files scanned: %1$d</string>
+    <string name="scan_stats">Files: %1$d · Folders: %2$d</string>
+    <string name="scan_hidden">Hidden items excluded</string>
+    <string name="scan_skipped">Skipped: %1$d. Results are partial.</string>
+    <string name="scan_duplicates">Find duplicates</string>
+    <string name="scan_found">Duplicate groups: %1$d</string>
+    <string name="scan_group">Group %1$d</string>
+    <string name="removable_storage">SD card and USB storage</string>
+    <string name="removable_hint">Select a folder for read-only access. This replaces the previous folder selection.</string>
+    <string name="settings_export">Export settings</string>
+    <string name="settings_import">Import settings</string>
+    <string name="settings_replace">Replace appearance, sorting, grid and hidden file settings? Favorites, history and permissions are unchanged.</string>
+    <string name="settings_failure">Could not transfer settings. Check the file and access permissions.</string>
+    <string name="settings_app">App</string>
+    <string name="settings_transfer">Transfer settings</string>
+    <string name="trash_hint">Restore or permanently delete files</string>
+    <string name="folder_hint">Read a folder via the system picker</string>
 </resources>

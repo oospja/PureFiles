@@ -96,6 +96,25 @@ class BrowserModel(app: Application) : AndroidViewModel(app) {
     fun refreshStorage() = save {
         disk.value = this.storage()
     }
+    private val transferMessage = MutableStateFlow<Int?>(null)
+    val settingsMessage = transferMessage.asStateFlow()
+    fun clearSettingsMessage() { transferMessage.value = null }
+
+    fun transferSettings(uri: Uri, restore: Boolean, refresh: () -> Unit) {
+        viewModelScope.launch {
+            try {
+                val saved = settings.transferSettings(uri, restore)
+                if (restore) {
+                    mutable.value = current.copy(grid = saved.grid, descending = saved.descending,
+                        order = Order.valueOf(saved.order))
+                    refresh()
+                }
+                transferMessage.value = com.purefiles.explorer.R.string.done
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { transferMessage.value = com.purefiles.explorer.R.string.settings_failure }
+        }
+    }
+
     fun style(value: Appearance) = save { this.style(value) }
     fun setGrid(value: Boolean) {
         mutable.value = current.copy(grid = value)
@@ -113,6 +132,10 @@ class BrowserModel(app: Application) : AndroidViewModel(app) {
     private val settings = AccessRepository(app)
     private var initialized = false
     private val store = FolderStore(app)
+    val scanner = FolderScanner(viewModelScope)
+    val playback = Playback(app, viewModelScope, store) { file ->
+        save { record(Bookmark(file.ref, file.name, false, file.mime), false) }
+    }
     private val mutable = MutableStateFlow(BrowserState())
     val state = mutable.asStateFlow()
     private val current get() = mutable.value
@@ -251,6 +274,7 @@ class BrowserModel(app: Application) : AndroidViewModel(app) {
         }
     }
     fun stop() {
+        scanner.cancel()
         task?.cancel()
         mutable.value = current.copy(loading = false, error = if (current.loading) Failure.UNAVAILABLE else current.error)
     }
@@ -261,7 +285,13 @@ class BrowserModel(app: Application) : AndroidViewModel(app) {
         if (current.selected.isNotEmpty()) return select(item.ref)
         if (item.directory) {
             load(current.copy(path = current.path + Location(item.ref, item.name), search = null))
-        } else send(listOf(item), false, item.mime in previewTypes)
+        } else {
+            val file = item.copy(mime = resolvedType(item.name, item.mime))
+            if (file.mime in playableTypes) {
+                playback.open(file)
+                if (current.items.isEmpty()) reload()
+            } else send(listOf(file), false, file.mime in previewTypes)
+        }
     }
 
     fun send(items: List<FileEntry>, share: Boolean = true, internal: Boolean = false) {

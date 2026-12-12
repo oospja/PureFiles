@@ -1,5 +1,25 @@
 # Изменения PureFiles
 
+## 1.0.5 · 13.12.2026
+
+- Открытие MP3 и MP4 из других приложений, распознавание дополнительных MIME-типов, текстовый просмотр DOCX.
+- Open MP3 and MP4 from other apps, recognize additional MIME types and read the main text of DOCX documents.
+
+## 1.0.4 · локальная сборка
+
+- Настройки разделены на группы «Приложение», «Доступ к памяти» и «Перенос настроек». Текущая тема и режим доступа видны прямо в списке.
+- Settings now groups app preferences, storage access and settings transfer. The list shows the current theme and access mode.
+
+## 1.0.3 · локальная сборка
+
+- Перенос настроек через системный выбор файла. В Настройках при обнаружении съёмного тома можно выбрать папку для чтения.
+- Portable settings and a read-only system folder picker for detected removable storage.
+
+## 1.0.2 · локальная сборка
+
+- Встроенное воспроизведение аудио и видео, распаковка GZIP и JAR, размер папки и поиск дубликатов по SHA-256.
+- Audio and video playback, GZIP and JAR extraction, folder sizes and SHA-256 duplicate detection.
+
 ## 1.0.1 · 13.12.2026
 
 - Акцентные цвета расположены по оттенкам в сетке с равными колонками. При крупном шрифте число колонок уменьшается.

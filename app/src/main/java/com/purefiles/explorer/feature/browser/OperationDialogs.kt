@@ -17,12 +17,12 @@ import com.purefiles.explorer.core.model.*
 import com.purefiles.explorer.core.operations.*
 
 @Composable
-fun OperationMenu(count: Int, zip: Boolean, choose: (Action) -> Unit) {
+fun OperationMenu(count: Int, extractable: Boolean, choose: (Action) -> Unit) {
     DropdownMenuItem({ Text(stringResource(R.string.copy)) }, { choose(Action.COPY) })
     DropdownMenuItem({ Text(stringResource(R.string.move)) }, { choose(Action.MOVE) })
     if (count == 1) DropdownMenuItem({ Text(stringResource(R.string.rename)) }, { choose(Action.RENAME) })
     DropdownMenuItem({ Text(stringResource(R.string.pack_zip)) }, { choose(Action.PACK) })
-    if (zip) DropdownMenuItem({ Text(stringResource(R.string.extract_zip)) }, { choose(Action.EXTRACT) })
+    if (extractable) DropdownMenuItem({ Text(stringResource(R.string.extract_archive)) }, { choose(Action.EXTRACT) })
     HorizontalDivider()
     DropdownMenuItem({ Text(stringResource(R.string.to_trash)) }, { choose(Action.TRASH) })
     DropdownMenuItem({ Text(stringResource(R.string.delete_forever), color = MaterialTheme.colorScheme.error) },
@@ -37,7 +37,7 @@ fun OperationPanel(ops: Transfers, state: TransferState, browser: BrowserState) 
     val collision = state.collision
     val title = when (action) {
         Action.PACK -> R.string.pack_zip
-        Action.EXTRACT -> R.string.extract_zip
+        Action.EXTRACT -> R.string.extract_archive
         Action.TRASH -> R.string.to_trash
         Action.COPY -> R.string.copy
         Action.MOVE -> R.string.move
@@ -46,7 +46,7 @@ fun OperationPanel(ops: Transfers, state: TransferState, browser: BrowserState) 
     }
     val confirm = when (action) {
         Action.PACK -> R.string.pack_zip
-        Action.EXTRACT -> R.string.extract_zip
+        Action.EXTRACT -> R.string.extract_archive
         Action.TRASH -> R.string.to_trash
         Action.COPY -> R.string.copy_here
         Action.MOVE -> R.string.move_here

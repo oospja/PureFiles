@@ -11,6 +11,11 @@ private const val MAX_ENTRIES = 10000
 private const val MAX_BYTES = 2L * 1024 * 1024 * 1024
 private const val RESERVE = 8L * 1024 * 1024
 
+fun canExtract(name: String) = when (name.substringAfterLast('.', "").lowercase()) {
+    "zip", "jar", "gz", "gzip" -> true
+    else -> false
+}
+
 private fun checkedName(name: String): String {
     val path = name.removeSuffix("/")
     require(path.length <= 1024)
@@ -56,7 +61,7 @@ class Archives(private val local: LocalOperations, private val space: (File) -> 
             created[file] = local.attributes(file).fileKey()
         }
         val buffer = ByteArray(65536)
-        suspend fun transfer(input: InputStream, output: OutputStream, label: String, size: Long, crc: Long? = null) {
+        suspend fun transfer(input: InputStream, output: OutputStream, label: String, size: Long?, crc: Long? = null) {
             val checksum = CRC32()
             var count = 0L
             var last = 0L
@@ -65,23 +70,33 @@ class Archives(private val local: LocalOperations, private val space: (File) -> 
                 val n = input.read(buffer)
                 if (n < 0) break
                 count += n
-                require(count <= size)
+                require(count <= (size ?: MAX_BYTES))
+                if (size == null && space(folder) < RESERVE + n) throw NoSpace()
                 if (count - last >= 1048576 || last == 0L || count == size) {
                     if (space(folder) < RESERVE + n) throw NoSpace()
-                    report(Progress(label, count, size))
+                    report(Progress(label, count, size ?: 0L))
                     last = count
                 }
                 checksum.update(buffer, 0, n)
                 output.write(buffer, 0, n)
             }
-            if (count != size || crc != null && checksum.value != crc) throw IOException()
+            if (size != null && count != size || crc != null && checksum.value != crc) throw IOException()
         }
         try {
             if (space(folder) < RESERVE) throw NoSpace()
             if (extract) {
                 val source = sources.single()
                 require(local.attributes(source).isRegularFile)
-                ZipFile(source).use { zip ->
+                if (source.extension.equals("gz", true) || source.extension.equals("gzip", true)) {
+                    // Ignore embedded filenames. Only publish after the stream CRC has been checked.
+                    Files.newInputStream(source.toPath(), LinkOption.NOFOLLOW_LINKS).use { raw ->
+                        GZIPInputStream(raw, buffer.size).use { input ->
+                            create(temp, false)
+                            Files.newOutputStream(temp.toPath(), StandardOpenOption.WRITE,
+                                LinkOption.NOFOLLOW_LINKS).use { transfer(input, it, source.name, null) }
+                        }
+                    }
+                } else ZipFile(source).use { zip ->
                     val entries = zip.checkedEntries()
                     if (space(folder) < RESERVE + entries.sumOf { it.size }) throw NoSpace()
                     create(temp, true)

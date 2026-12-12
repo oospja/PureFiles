@@ -4,6 +4,13 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Environment
+import android.os.storage.StorageManager
+import android.os.storage.StorageVolume
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flowOn
 import android.provider.DocumentsContract
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
@@ -26,6 +33,23 @@ data class Access(
 )
 
 class AccessRepository(private val context: Context) {
+    private val storage = context.getSystemService(StorageManager::class.java)
+
+    val removable = callbackFlow {
+        val callback = object : StorageManager.StorageVolumeCallback() {
+            override fun onStateChanged(volume: StorageVolume) {
+                if (volume.isRemovable) trySend(Unit)
+            }
+        }
+        storage.registerStorageVolumeCallback(context.mainExecutor, callback)
+        trySend(Unit)
+        awaitClose { storage.unregisterStorageVolumeCallback(callback) }
+    }.conflate().map {
+        storage.storageVolumes.filter { it.isRemovable &&
+            (it.state == Environment.MEDIA_MOUNTED || it.state == Environment.MEDIA_MOUNTED_READ_ONLY)
+        }.map { volume -> volume.getDescription(context) to volume }
+    }.flowOn(Dispatchers.IO)
+
     private val resolver = context.contentResolver
 
     suspend fun read() = withContext(Dispatchers.IO) {
@@ -53,6 +77,28 @@ class AccessRepository(private val context: Context) {
             it[orderKey] = order
             it[descendingKey] = descending
             it[gridKey] = grid
+        }
+    }
+
+    internal suspend fun transferSettings(uri: Uri, restore: Boolean): PortableSettings = withContext(Dispatchers.IO) {
+        require(uri.scheme == "content" && !uri.authority.isNullOrBlank() &&
+            !uri.authority.orEmpty().startsWith(context.packageName + "."))
+        if (restore) {
+            val saved = requireNotNull(resolver.openInputStream(uri)).use(PortableSettings::read)
+            context.settings.edit {
+                it[styleKey] = encodeAppearance(saved.style)
+                it[orderKey] = saved.order
+                it[descendingKey] = saved.descending
+                it[gridKey] = saved.grid
+                it[hidden] = saved.hidden
+            }
+            saved
+        } else {
+            val prefs = context.settings.data.first()
+            val saved = PortableSettings(readAppearance(prefs), prefs[orderKey] ?: "NAME",
+                prefs[descendingKey] == true, prefs[gridKey] == true, prefs[hidden] == true)
+            requireNotNull(resolver.openOutputStream(uri, "wt")).use { it.write(saved.encode().toByteArray()) }
+            saved
         }
     }
 

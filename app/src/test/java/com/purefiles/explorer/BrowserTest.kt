@@ -11,6 +11,14 @@ import java.nio.file.FileAlreadyExistsException
 class BrowserTest {
     @get:Rule val temp = TemporaryFolder()
 
+    @Test fun playbackTimeAndFormats() {
+        assertEquals("0:00", playbackTime(0))
+        assertEquals("61:02", playbackTime(3662999))
+        assertTrue("video/mp4" in playableTypes)
+        assertTrue("audio/mpeg" in playableTypes)
+        assertFalse("application/vnd.apple.mpegurl" in playableTypes)
+    }
+
     @Test fun invalidNames() {
         for (name in listOf("", " ", ".", "..", "a/b", "a\\b", "a\u0000", "я".repeat(128))) {
             assertFalse(validName(name))

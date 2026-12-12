@@ -38,19 +38,24 @@ class IncomingStore(private val context: Context) {
     fun inspect(uri: Uri, expected: String): Incoming {
         readable(uri)
         val actual = mimeType(resolver.getType(uri))
-        require('*' !in actual && accepts(expected, actual) && actual != Documents.Document.MIME_TYPE_DIR)
+        require('*' !in actual && actual != Documents.Document.MIME_TYPE_DIR)
         val ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(actual) ?: "bin"
         val fallback = "file-${UUID.randomUUID()}.$ext"
+        fun checked(name: String, size: Long?): Incoming {
+            val type = resolvedType(name, actual) ?: actual
+            require(accepts(expected, actual) || resolvedType(name, expected) == type)
+            return Incoming(uri, if (expected in previewTypes || expected in mediaViewTypes) type else actual, name, size)
+        }
         val columns = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
         resolver.query(uri, columns, null, null, null)?.use { cursor ->
             if (cursor.moveToFirst()) {
                 val name = cursor.getColumnIndex(columns[0]).takeIf { it >= 0 }?.let(cursor::getString)
                 val size = cursor.getColumnIndex(columns[1]).takeIf { it >= 0 && !cursor.isNull(it) }
                     ?.let(cursor::getLong)?.takeIf { it >= 0 }
-                return Incoming(uri, actual, importName(name, fallback), size)
+                return checked(importName(name, fallback), size)
             }
         }
-        return Incoming(uri, actual, fallback, null)
+        return checked(fallback, null)
     }
 
     suspend fun preview(file: Incoming, page: Int = 0): Preview {
@@ -59,7 +64,7 @@ class IncomingStore(private val context: Context) {
             val fd = requireNotNull(resolver.openFileDescriptor(file.uri, "r"))
             return renderPdf(fd, page)
         }
-        if (file.mime == "application/zip") {
+        if (file.mime == "application/zip" || file.mime == DOCX) {
             val limit = 128L * 1024 * 1024
             require((file.size ?: 0) <= limit)
             val temp = java.io.File.createTempFile("preview", ".zip", context.cacheDir)
@@ -78,6 +83,7 @@ class IncomingStore(private val context: Context) {
                         }
                     }
                 }
+                if (file.mime == DOCX) return Preview(text = documentText(temp))
                 return Preview(entries = com.purefiles.explorer.core.operations.zipContents(temp))
             } finally { temp.delete() }
         }

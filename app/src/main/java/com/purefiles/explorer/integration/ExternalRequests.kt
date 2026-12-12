@@ -10,7 +10,25 @@ import com.purefiles.explorer.core.model.FileRef
 import com.purefiles.explorer.core.operations.validName
 
 const val MAX_ATTACHMENTS = 100
-val previewTypes = setOf("application/pdf", "application/zip", "text/plain", "image/jpeg", "image/png", "image/webp")
+const val DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+val mediaViewTypes = setOf("audio/mpeg", "audio/mp3", "audio/x-mp3", "video/mp4", "audio/mp4")
+fun resolvedType(name: String, raw: String?): String? {
+    val type = raw?.substringBefore(';')?.trim()?.lowercase()
+    if (type in setOf("audio/mp3", "audio/x-mp3", "audio/x-mpeg")) return "audio/mpeg"
+    val extension = name.substringAfterLast('.', "").lowercase()
+    if (type == "application/zip" && extension == "docx") return DOCX
+    if (!type.isNullOrEmpty() && type !in setOf("application/octet-stream", "application/mp4", "audio/*", "video/*", "*/*")) return type
+    return when (extension) {
+        "mp3" -> "audio/mpeg"
+        "mp4" -> "video/mp4"
+        "m4a" -> "audio/mp4"
+        "pdf" -> "application/pdf"
+        "docx" -> DOCX
+        else -> type
+    }
+}
+
+val previewTypes = setOf(DOCX, "application/pdf", "application/zip", "text/plain", "image/jpeg", "image/png", "image/webp")
 private val mimePattern = Regex("[a-z0-9!#$&^_.+-]+/(?:[a-z0-9!#$&^_.+-]+|\\*)")
 
 fun mimeType(raw: String?): String {

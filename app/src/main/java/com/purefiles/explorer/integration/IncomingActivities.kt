@@ -1,6 +1,11 @@
 package com.purefiles.explorer.integration
 
 import android.app.Application
+import com.purefiles.explorer.feature.browser.Playback
+import com.purefiles.explorer.feature.browser.PlaybackDialog
+import com.purefiles.explorer.core.model.FileEntry
+import com.purefiles.explorer.core.model.FileRef
+import com.purefiles.explorer.core.storage.FolderStore
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -48,6 +53,7 @@ data class IncomingState(
 
 class IncomingModel(application: Application) : AndroidViewModel(application) {
     private val store = IncomingStore(application)
+    val player by lazy { Playback(getApplication(), viewModelScope, FolderStore(getApplication())) {} }
     private val mutable = MutableStateFlow(IncomingState())
     val state = mutable.asStateFlow()
     private var task: Job? = null
@@ -57,7 +63,7 @@ class IncomingModel(application: Application) : AndroidViewModel(application) {
         work {
             val type = mimeType(intent.type)
             val uris = if (view) {
-                require(intent.action == Intent.ACTION_VIEW && type in previewTypes)
+                require(intent.action == Intent.ACTION_VIEW && (type in previewTypes || type in mediaViewTypes))
                 listOf(requireNotNull(intent.data))
             } else {
                 require(intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE)
@@ -68,7 +74,7 @@ class IncomingModel(application: Application) : AndroidViewModel(application) {
                     Incoming(it, type, requireNotNull(it.lastPathSegment), null)
                 else store.inspect(it, type)
             }
-            val preview = if (view) store.preview(files.single()) else null
+            val preview = if (view && files.single().mime !in mediaViewTypes) store.preview(files.single()) else null
             mutable.value = IncomingState(files, preview, busy = false)
         }
     }
@@ -134,6 +140,15 @@ abstract class IncomingActivity(private val view: Boolean) : ComponentActivity()
             val close = { if (state.busy) model.cancel() else finish() }
             BackHandler { close() }
             SavedTheme {
+                val media = state.files.singleOrNull()
+                if (view && media != null && media.mime in mediaViewTypes) {
+                    LaunchedEffect(media) {
+                        model.player.open(FileEntry(FileRef.Content(media.uri), media.name, false,
+                            media.mime, media.size, null, emptySet()))
+                    }
+                    PlaybackDialog(model.player) { finish() }
+                    return@SavedTheme
+                }
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     Column(Modifier.safeDrawingPadding().padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)) {

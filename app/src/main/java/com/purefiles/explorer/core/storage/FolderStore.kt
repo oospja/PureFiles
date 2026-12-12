@@ -158,6 +158,22 @@ class FolderStore(private val context: Context) {
         }
     }
 
+    // Pass only a seekable descriptor to the decoder, never a path or a network URL.
+    fun <T> readMedia(ref: FileRef, read: (FileDescriptor, Long, Long) -> T): T = when (ref) {
+        is FileRef.Local -> {
+            val file = checked(File(ref.path))
+            val fd = Os.open(file.path, OsConstants.O_RDONLY or OsConstants.O_NOFOLLOW or
+                OsConstants.O_NONBLOCK, 0)
+            try {
+                require(OsConstants.S_ISREG(Os.fstat(fd).st_mode))
+                read(fd, 0, -1)
+            } finally { Os.close(fd) }
+        }
+        is FileRef.Content -> requireNotNull(resolver.openAssetFileDescriptor(ref.uri, "r")).use {
+            read(it.fileDescriptor, it.startOffset, it.declaredLength)
+        }
+    }
+
     suspend fun open(ref: FileRef): Uri {
         if (ref is FileRef.Content) {
             requireNotNull(resolver.openFileDescriptor(ref.uri, "r")).close()

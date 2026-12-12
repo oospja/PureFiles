@@ -29,11 +29,14 @@ import com.purefiles.explorer.core.designsystem.LocalAppearance
 import java.text.DateFormat
 import com.purefiles.explorer.core.model.*
 import com.purefiles.explorer.core.operations.validName
+import com.purefiles.explorer.core.operations.canExtract
 import com.purefiles.explorer.core.operations.Action
 
 @Composable
 fun Browser(model: BrowserModel, access: Access, settings: () -> Unit, home: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
+    PlaybackDialog(model.playback)
+    FolderReportDialog(model, access.showHidden)
     val context = LocalContext.current
     val library by model.library.collectAsStateWithLifecycle()
     val style = LocalAppearance.current
@@ -94,7 +97,7 @@ fun Browser(model: BrowserModel, access: Access, settings: () -> Unit, home: () 
                             menu = false
                             model.send(chosen)
                         })
-                        if (local) OperationMenu(state.selected.size, chosen.singleOrNull()?.let { !it.directory && it.name.endsWith(".zip", true) } == true) {
+                        if (local) OperationMenu(state.selected.size, chosen.singleOrNull()?.let { !it.directory && canExtract(it.name) } == true) {
                             menu = false
                             model.transfers.prepare(it, state.selected)
                             model.clear()
@@ -223,7 +226,11 @@ fun Browser(model: BrowserModel, access: Access, settings: () -> Unit, home: () 
                                     model.pin(Bookmark(entry.ref, entry.name, entry.directory, entry.mime))
                                 })
                                 if (operation.request == null && entry.ref is FileRef.Local) {
-                                    OperationMenu(1, !entry.directory && entry.name.endsWith(".zip", true)) {
+                                    if (entry.directory) DropdownMenuItem({ Text(stringResource(R.string.scan_folder)) }, {
+                                        options = false
+                                        model.scanner.start(java.io.File(entry.ref.path), access.showHidden, false)
+                                    })
+                                    OperationMenu(1, !entry.directory && canExtract(entry.name)) {
                                         options = false
                                         model.transfers.prepare(it, listOf(entry.ref))
                                     }

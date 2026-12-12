@@ -18,6 +18,8 @@ class FilesViewModel(application: Application) : AndroidViewModel(application) {
     private val lock = Mutex()
     private val current = MutableStateFlow(ScreenState())
     val state = current.asStateFlow()
+    val removable = repository.removable.catch { emit(emptyList()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun refresh() = update {}
     fun restrict() = update { repository.restrict() }

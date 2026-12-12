@@ -4,7 +4,10 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.core.net.toUri
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import android.os.Bundle
+import android.os.storage.StorageVolume
+import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.luminance
 import com.purefiles.explorer.feature.home.LibraryScreen
@@ -31,12 +34,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.purefiles.explorer.R
 import com.purefiles.explorer.core.designsystem.PureFilesTheme
-import com.purefiles.explorer.data.Access
 
 class MainActivity : ComponentActivity() {
     private var lastAccess: Boolean? = null
     private val browser by viewModels<BrowserModel>()
     private val model by viewModels<FilesViewModel>()
+    private val removablePicker = registerForActivityResult(StartActivityForResult()) { result ->
+        if (result.resultCode == RESULT_OK) result.data?.data?.let(model::select)
+    }
     private val picker = registerForActivityResult(OpenDocumentTree()) { uri ->
         if (uri != null) model.select(uri)
     }
@@ -65,7 +70,14 @@ class MainActivity : ComponentActivity() {
                     val system = if (light) SystemBarStyle.light(0, 0) else SystemBarStyle.dark(0)
                     enableEdgeToEdge(system, system)
                 }
-                Shell(state, model, browser, ::requestAccess) {
+                Shell(state, model, browser, ::requestAccess, { volume ->
+                    if (!tryLaunch {
+                        val intent = volume.createOpenDocumentTreeIntent().apply {
+                            flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+                        }
+                        removablePicker.launch(intent)
+                    }) model.unavailable()
+                }) {
                     if (!tryLaunch { picker.launch(null) }) model.unavailable()
                 }
             }
@@ -98,7 +110,7 @@ private enum class Tab(val title: Int, val icon: ImageVector) {
 }
 
 @Composable
-private fun Shell(state: ScreenState, model: FilesViewModel, browser: BrowserModel, allow: () -> Unit, pick: () -> Unit) {
+private fun Shell(state: ScreenState, model: FilesViewModel, browser: BrowserModel, allow: () -> Unit, pickVolume: (StorageVolume) -> Unit, pick: () -> Unit) {
     val interrupted by browser.interrupted.collectAsStateWithLifecycle()
     if (interrupted) AlertDialog(
         onDismissRequest = { browser.acknowledgeInterruption() },
@@ -178,8 +190,10 @@ private fun Shell(state: ScreenState, model: FilesViewModel, browser: BrowserMod
             Column(Modifier.padding(insets).fillMaxSize().verticalScroll(rememberScrollState())
                 .padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (customizing) TextButton({ customizing = false }) { Text(stringResource(R.string.back)) }
-                    val title = if (customizing) R.string.personalize else if (!ready) R.string.app_name else tab.title
+                    if (customizing) IconButton({ customizing = false }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+                    }
+                    val title = if (customizing) R.string.appearance else if (!ready) R.string.app_name else tab.title
                     Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
                     if (ready && !customizing) RefreshMenu { model.refresh() }
                 }
@@ -197,27 +211,41 @@ private fun Shell(state: ScreenState, model: FilesViewModel, browser: BrowserMod
                     Customization(browser, access.showHidden) { model.hidden(it) }
                 } else {
                     if (tab == Tab.Settings) {
-                        if (access.full) OutlinedButton({ binOpen = true }) { Text(stringResource(R.string.trash)) }
-                        Button({ customizing = true }) { Text(stringResource(R.string.appearance)) }
+                        SettingsGroup(R.string.settings_app) {
+                            AppearanceRow { customizing = true }
+                            if (access.full) {
+                                SettingsDivider()
+                                SettingsRow(R.drawable.pref_trash, stringResource(R.string.trash),
+                                    stringResource(R.string.trash_hint)) { binOpen = true }
+                            }
+                        }
                     }
-                    AccessCard(access)
-                    OutlinedButton(pick) { Text(stringResource(R.string.folder)) }
-                    Button(allow) { Text(stringResource(if (access.full) R.string.manage else R.string.allow)) }
+                    val volumes by model.removable.collectAsStateWithLifecycle()
+                    SettingsGroup(R.string.access) {
+                        SettingsRow(R.drawable.pref_access,
+                            stringResource(if (access.full) R.string.manage else R.string.allow),
+                            stringResource(if (access.full) R.string.full else R.string.restricted), onClick = allow)
+                        SettingsDivider()
+                        SettingsRow(R.drawable.pref_folder, stringResource(R.string.folder),
+                            when {
+                                access.missing -> stringResource(R.string.missing)
+                                access.folder != null -> stringResource(R.string.selected_folder, access.folder)
+                                else -> stringResource(R.string.folder_hint)
+                            }, error = access.missing, onClick = pick)
+                    }
+                    if (volumes.isNotEmpty()) {
+                        SettingsGroup(R.string.removable_storage) {
+                            volumes.forEachIndexed { index, (name, volume) ->
+                                if (index > 0) SettingsDivider()
+                                SettingsRow(R.drawable.pref_folder, name, stringResource(R.string.removable_hint)) {
+                                    pickVolume(volume)
+                                }
+                            }
+                        }
+                    }
+                    if (tab == Tab.Settings) SettingsTransfer(browser) { model.refresh() }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun AccessCard(access: Access) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.access), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(if (access.full) R.string.full else R.string.restricted),
-                color = MaterialTheme.colorScheme.primary)
-            access.folder?.let { Text(stringResource(R.string.selected_folder, it)) }
-            if (access.missing) Text(stringResource(R.string.missing), color = MaterialTheme.colorScheme.error)
         }
     }
 }

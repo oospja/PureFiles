@@ -5,6 +5,17 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class IntegrationTest {
+    @Test fun mediaAndDocumentRouting() {
+        assertEquals("audio/mpeg", resolvedType("song.MP3", null))
+        assertEquals("audio/mpeg", resolvedType("track", "Audio/MP3"))
+        assertEquals("video/mp4", resolvedType("a.MP4", "application/octet-stream"))
+        assertEquals("application/pdf", resolvedType("a.PDF", null))
+        assertEquals(DOCX, resolvedType("report.docx", "application/zip"))
+        assertEquals("image/png", resolvedType("fake.mp4", "image/png"))
+        assertNull(resolvedType("file.doc", null))
+        assertFalse("*/*" in mediaViewTypes)
+    }
+
     @Test fun mimeIntersection() {
         val filter = PickFilter("image/*", listOf("image/jpeg", "text/plain"), true)
         assertTrue(filter.matches("image/jpeg"))

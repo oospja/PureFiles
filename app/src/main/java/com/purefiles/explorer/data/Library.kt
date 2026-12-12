@@ -24,7 +24,7 @@ fun Category.matches(item: FileEntry): Boolean {
             ext in setOf("pdf","doc","docx","xls","xlsx","ppt","pptx","odt","ods","rtf","epub")
         Category.DOWNLOAD -> (item.ref as? FileRef.Local)?.path?.contains("/Download/", true) == true
         Category.APK -> ext == "apk"
-        Category.ARCHIVE -> ext in setOf("zip","rar","7z","tar","gz","bz2","xz")
+        Category.ARCHIVE -> ext in setOf("zip","rar","7z","tar","jar","gzip","gz","bz2","xz")
     }
 }
 
@@ -44,7 +44,7 @@ data class LibraryState(
 )
 data class Storage(val total: Long, val free: Long, val folders: List<File>)
 
-private val styleKey = stringPreferencesKey("appearance")
+internal val styleKey = stringPreferencesKey("appearance")
 private val pins = stringPreferencesKey("pins")
 private val history = stringPreferencesKey("history")
 private val layout = booleanPreferencesKey("grid")
@@ -59,12 +59,19 @@ private fun records(raw: String?): List<Bookmark> {
     }
 }
 
+internal fun readAppearance(prefs: androidx.datastore.preferences.core.Preferences): Appearance {
+    val a = JSONArray(prefs[styleKey] ?: "[]")
+    return Appearance(a.optInt(0,0).coerceIn(0,3), a.optInt(1,0xA6E87A) and 0xffffff,
+        a.optBoolean(2,true), a.optBoolean(3), a.optBoolean(4), a.optBoolean(5,true),
+        a.optBoolean(6), a.optBoolean(7))
+}
+
+internal fun encodeAppearance(a: Appearance) = JSONArray().put(a.mode).put(a.rgb).put(a.colorful)
+    .put(a.large).put(a.compact).put(a.motion).put(a.tinted).put(a.dynamic).toString()
+
 class Library(private val context: Context) {
     val state = context.settings.data.map { prefs ->
-        val a = JSONArray(prefs[styleKey] ?: "[]")
-        val style = Appearance(a.optInt(0,0).coerceIn(0,3), a.optInt(1,0xA6E87A) and 0xffffff,
-            a.optBoolean(2,true), a.optBoolean(3), a.optBoolean(4), a.optBoolean(5,true),
-            a.optBoolean(6), a.optBoolean(7))
+        val style = readAppearance(prefs)
         LibraryState(style, records(prefs[pins]), records(prefs[history]), prefs[layout] == true)
     }.flowOn(Dispatchers.IO).catch { emit(LibraryState(error = true)) }
 
@@ -79,10 +86,7 @@ class Library(private val context: Context) {
     }
 
     suspend fun style(a: Appearance) {
-        context.settings.edit {
-            it[styleKey] = JSONArray().put(a.mode).put(a.rgb).put(a.colorful).put(a.large)
-                .put(a.compact).put(a.motion).put(a.tinted).put(a.dynamic).toString()
-        }
+        context.settings.edit { it[styleKey] = encodeAppearance(a) }
     }
 
     suspend fun grid(enabled: Boolean) { context.settings.edit { it[layout] = enabled } }
