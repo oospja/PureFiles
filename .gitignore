@@ -1,0 +1,19 @@
+.gradle/
+.kotlin/
+.idea/
+local.properties
+**/build/
+*.iml
+*.jks
+*.keystore
+.env*
+captures/
+
+*.p12
+*.dpapi
+*.pfx
+
+# Local planning and unpublished reference materials
+/AGENTS.md
+/PureFiles_*.md
+/references/

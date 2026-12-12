@@ -1,0 +1,7 @@
+<resources>
+    <color name="launcher_background">#151515</color>
+    <style name="Theme.PureFiles" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorAccent">#A6E87A</item>
+    </style>
+</resources>
