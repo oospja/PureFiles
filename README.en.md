@@ -34,12 +34,6 @@ No ads, accounts or Internet permission
 - **Preview documents.** View JPEG, PNG, WebP, UTF-8 text, PDFs and ZIP contents. Choose another app for other formats.
 - **Make it yours.** Switch between AMOLED, light, dark and system themes. Adjust accent colors, icon size and list density.
 
-| Grid view | Search filters | Batch actions |
-|:---:|:---:|:---:|
-| <img src="docs/screenshots/grid.png" width="270" alt="Grid view"> | <img src="docs/screenshots/search.png" width="270" alt="Search filters"> | <img src="docs/screenshots/actions.png" width="270" alt="Batch actions"> |
-
-Screenshots show the Russian interface on a Redmi Note 14 Pro 4G running Android 16 and HyperOS 3. The file browser shows a sample folder. English and Russian are supported.
-
 ## Install and update
 
 1. Download the [signed APK](https://github.com/oospja/PureFiles/releases/download/v1.0.6/PureFiles-1.0.6.apk) on Android 11 or later.
