@@ -1,6 +1,7 @@
 package com.purefiles.explorer.app
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -26,7 +27,7 @@ internal fun SettingsGroup(title: Int, content: @Composable ColumnScope.() -> Un
 
 @Composable
 internal fun SettingsDivider() {
-    HorizontalDivider(Modifier.padding(start = 54.dp, end = 16.dp),
+    HorizontalDivider(Modifier.padding(start = 70.dp, end = 16.dp),
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f))
 }
 
@@ -51,7 +52,10 @@ internal fun SettingsRow(icon: Int, title: String, detail: String? = null,
         .heightIn(min = if (detail == null) 58.dp else 74.dp)
         .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Icon(painterResource(icon), null, Modifier.size(24.dp), tint = colors.primary)
+        Box(Modifier.size(40.dp).background(colors.primary.copy(alpha = .10f), RoundedCornerShape(13.dp)),
+            contentAlignment = Alignment.Center) {
+            Icon(painterResource(icon), null, Modifier.size(23.dp), tint = colors.primary)
+        }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)

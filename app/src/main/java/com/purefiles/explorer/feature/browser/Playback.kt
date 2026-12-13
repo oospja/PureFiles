@@ -14,7 +14,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import com.purefiles.explorer.core.designsystem.ViewerHeader
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
@@ -23,6 +30,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.purefiles.explorer.R
+import com.purefiles.explorer.core.designsystem.rememberViewerControls
 import com.purefiles.explorer.core.model.FileEntry
 import com.purefiles.explorer.core.storage.FolderStore
 import kotlinx.coroutines.*
@@ -117,6 +125,11 @@ class Playback(
     fun surface(holder: SurfaceHolder?) {
         display = holder
         player?.setDisplay(holder)
+        // The surface is attached after prepare(), so request the paused frame explicitly.
+        val current = mutable.value
+        if (holder != null && current != null && !current.playing && current.position < current.duration) {
+            seek(current.position)
+        }
     }
 
     fun toggle() {
@@ -172,47 +185,101 @@ fun PlaybackDialog(playback: Playback, dismiss: () -> Unit = playback::close) {
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { playback.pause() }
     DisposableEffect(playback) { onDispose { playback.close() } }
     Dialog(dismiss, DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.safeDrawingPadding().padding(horizontal = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(item.name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    TextButton(dismiss) { Text(stringResource(R.string.close)) }
-                }
-                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    if (item.duration == 0 && item.message == null) CircularProgressIndicator()
-                    if (item.video && item.duration > 0) {
-                        AndroidView(factory = { context ->
-                            SurfaceView(context).apply {
-                                holder.addCallback(object : SurfaceHolder.Callback {
-                                    override fun surfaceCreated(holder: SurfaceHolder) = playback.surface(holder)
-                                    override fun surfaceChanged(holder: SurfaceHolder, format: Int, w: Int, h: Int) = Unit
-                                    override fun surfaceDestroyed(holder: SurfaceHolder) = playback.surface(null)
-                                })
-                            }
-                        }, modifier = Modifier.aspectRatio(item.aspect))
-                    } else if (item.duration > 0) {
-                        Text(playbackTime(item.position), style = MaterialTheme.typography.displayMedium)
-                    }
-                }
-                item.message?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
-                if (item.duration > 0) {
-                    var drag by remember { mutableStateOf<Float?>(null) }
-                    val label = stringResource(R.string.media_position)
-                    val value = drag ?: item.position.toFloat()
-                    Slider(value, { drag = it }, Modifier.semantics { contentDescription = label },
-                        valueRange = 0f..item.duration.toFloat(),
-                        onValueChangeFinished = { drag?.let { playback.seek(it.toInt()) }; drag = null })
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(playbackTime(value.toInt()))
-                        Button(playback::toggle) {
-                            Text(stringResource(if (item.playing) R.string.media_pause else R.string.media_play))
+        val controls = rememberViewerControls(item.duration > 0 && item.message == null, item.name)
+        Surface(Modifier.fillMaxSize().then(controls.input), color = MaterialTheme.colorScheme.background) {
+            Box(Modifier.safeDrawingPadding(), contentAlignment = Alignment.Center) {
+                if (item.duration == 0 && item.message == null) CircularProgressIndicator()
+                if (item.video && item.duration > 0) {
+                    AndroidView(factory = { context ->
+                        SurfaceView(context).apply {
+                            holder.addCallback(object : SurfaceHolder.Callback {
+                                override fun surfaceCreated(holder: SurfaceHolder) = playback.surface(holder)
+                                override fun surfaceChanged(holder: SurfaceHolder, format: Int, w: Int, h: Int) = Unit
+                                override fun surfaceDestroyed(holder: SurfaceHolder) = playback.surface(null)
+                            })
                         }
-                        Text(playbackTime(item.duration))
+                    }, modifier = Modifier.aspectRatio(item.aspect))
+                } else if (item.duration > 0) {
+                    RecordArtwork(item)
+                }
+                if (controls.visible) {
+                    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        Surface(shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.background.copy(alpha = .92f)) {
+                            Box(Modifier.padding(end = 8.dp)) { ViewerHeader(item.name, dismiss) }
+                        }
+                        Spacer(Modifier.weight(1f))
+                        item.message?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+                        if (item.duration > 0) Transport(item, playback, controls::interact)
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun RecordArtwork(item: PlaybackState) {
+    val colors = MaterialTheme.colorScheme
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val diameter = minOf(maxWidth * .78f, maxHeight * .42f, 340.dp)
+        Box(Modifier.offset(y = -(maxHeight * .055f)).size(diameter), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val r = size.minDimension / 2
+                drawCircle(colors.surface)
+                repeat(16) {
+                    drawCircle(colors.onSurface.copy(alpha = if (it % 4 == 0) .13f else .055f),
+                        r * (.97f - it * .03f), style = Stroke(1.dp.toPx()))
+                }
+                drawCircle(colors.primary.copy(alpha = .13f), r * .48f)
+                drawArc(colors.primary, -90f, 360f * item.position / item.duration, false,
+                    style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+            }
+            Text(playbackTime(item.position), color = colors.primary,
+                style = if (diameter > 210.dp) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium)
+        }
+    }
+}
+
+@Composable
+private fun Transport(item: PlaybackState, playback: Playback, interact: () -> Unit) {
+    var drag by remember { mutableStateOf<Float?>(null) }
+    val label = stringResource(R.string.media_position)
+    val value = drag ?: item.position.toFloat()
+    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+            Slider(value, { drag = it; interact() }, Modifier.semantics { contentDescription = label },
+                valueRange = 0f..item.duration.toFloat(),
+                onValueChangeFinished = { drag?.let { playback.seek(it.toInt()) }; drag = null })
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(playbackTime(value.toInt()), style = MaterialTheme.typography.labelLarge)
+                Text(playbackTime(item.duration), style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally)) {
+                SeekButton(false) { playback.seek(item.position - 10000) }
+                FilledIconButton({ interact(); playback.toggle() }, Modifier.size(64.dp)) {
+                    if (item.playing) {
+                        val color = LocalContentColor.current
+                        val pause = stringResource(R.string.media_pause)
+                        Canvas(Modifier.size(28.dp).semantics { contentDescription = pause }) {
+                            for (x in listOf(.34f, .66f)) drawLine(color, Offset(size.width*x, size.height*.2f),
+                                Offset(size.width*x, size.height*.8f), 5.dp.toPx(), StrokeCap.Round)
+                        }
+                    } else Icon(Icons.Default.PlayArrow, stringResource(R.string.media_play), Modifier.size(36.dp))
+                }
+                SeekButton(true) { playback.seek(item.position.coerceAtMost(Int.MAX_VALUE - 10000) + 10000) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SeekButton(forward: Boolean, seek: () -> Unit) {
+    val label = stringResource(if (forward) R.string.seek_forward else R.string.seek_back)
+    IconButton(seek, Modifier.semantics { contentDescription = label }) {
+        Text(if (forward) "+10" else "−10", style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.clearAndSetSemantics {})
     }
 }

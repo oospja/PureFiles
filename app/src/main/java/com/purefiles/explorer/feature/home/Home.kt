@@ -18,6 +18,8 @@ import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.*
@@ -112,8 +114,16 @@ fun LibraryScreen(model: BrowserModel, access: Access, favorites: Boolean, open:
                         history -> R.string.recent
                         else -> R.string.app_name
                     }
+                    if (history) IconButton({ history = false }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+                    }
                     Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
                     if (history) TextButton({ clear = true }) { Text(stringResource(R.string.clear_history)) }
+                    else if (favorites) {
+                        if (rows.isNotEmpty()) IconButton({ browse() }) {
+                            Icon(Icons.Default.Add, stringResource(R.string.browse_files))
+                        } else Spacer(Modifier.height(48.dp))
+                    }
                     else if (access.full) IconButton(openTrash) {
                         Icon(Icons.Default.Delete, stringResource(R.string.trash))
                     }
@@ -159,22 +169,53 @@ fun LibraryScreen(model: BrowserModel, access: Access, favorites: Boolean, open:
                         Section(R.string.folders) { browse() }
                     }
                 }
-                if (access.full) items(disk?.folders.orEmpty()) { file ->
+                if (access.full) items(disk?.folders.orEmpty(), key = { "folder:" + it.path }) { file ->
                     val entry = Bookmark(FileRef.Local(file.path), file.name, true, null)
-                    LibraryRow(entry, entry in state.favorites, { browse(entry) }, { model.pin(entry) })
+                    val modified = disk?.modified?.get(file.path)?.takeIf { it > 0 }
+                    val date = remember(modified) {
+                        modified?.let { java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(it)) }
+                    }
+                    LibraryRow(entry, state.favorites.any { it.ref == entry.ref }, { browse(entry) }, { model.pin(entry) },
+                        detail = date?.let { stringResource(R.string.modified_on, it) })
                 } else if (access.tree != null) item {
                     TextButton({ browse() }) { Text(access.folder.orEmpty()) }
                 }
                 if (rows.isNotEmpty()) item { Section(R.string.recent) { history = true } }
             }
-            if (favorites && rows.isEmpty()) item { Text(stringResource(R.string.empty)) }
-            items(rows) { item ->
-                LibraryRow(item, state.favorites.any { it.ref == item.ref }, { browse(item) }, { model.pin(item) })
-                if (favorites && item.ref is FileRef.Local) {
-                    val parent = File(item.ref.path).parentFile
-                    TextButton({ browse(parent?.takeIf { it != android.os.Environment.getExternalStorageDirectory() }?.let {
-                        Bookmark(FileRef.Local(parent.path), parent.name, true, null)
-                    }) }) { Text(stringResource(R.string.location)) }
+            if (favorites && rows.isEmpty()) item {
+                Column(Modifier.fillParentMaxWidth().padding(horizontal = 24.dp, vertical = 72.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Box(Modifier.size(84.dp).background(colors.primary.copy(alpha = .12f), CircleShape),
+                        contentAlignment = Alignment.Center) {
+                        Icon(painterResource(R.drawable.star_outline), null, Modifier.size(42.dp), tint = colors.primary)
+                    }
+                    Text(stringResource(R.string.empty), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+                    Text(stringResource(R.string.favorite_hint), color = colors.onSurfaceVariant,
+                        textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
+                    Button({ browse() }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.browse_files)) }
+                }
+            }
+            val groups = if (favorites) listOf(rows.filter { it.directory }, rows.filterNot { it.directory }) else listOf(rows)
+            groups.forEachIndexed { index, entries ->
+                if (favorites && entries.isNotEmpty()) item {
+                    Text(stringResource(if (index == 0) R.string.folders else R.string.files) + " · " + entries.size,
+                        Modifier.padding(top = 20.dp, bottom = 8.dp), color = colors.primary,
+                        style = MaterialTheme.typography.labelLarge)
+                }
+                items(entries) { item ->
+                    val parent = (item.ref as? FileRef.Local)?.let { File(it.path).parentFile }
+                    val root = android.os.Environment.getExternalStorageDirectory()
+                    val location: (() -> Unit)? = if (parent == null) null else ({
+                        browse(parent.takeIf { it != root }?.let { Bookmark(FileRef.Local(it.path), it.name, true, null) })
+                    })
+                    val detail = when (parent) {
+                        null -> item.name.substringAfterLast('.', "").uppercase().takeIf { it.length in 1..6 }
+                        root -> stringResource(R.string.full)
+                        else -> parent.name
+                    }
+                    LibraryRow(item, state.favorites.any { it.ref == item.ref }, { browse(item) }, { model.pin(item) },
+                        detail, location)
                 }
             }
         }
@@ -199,18 +240,37 @@ private fun Section(title: Int, show: () -> Unit) {
 }
 
 @Composable
-private fun LibraryRow(item: Bookmark, pinned: Boolean, click: () -> Unit, pin: () -> Unit) {
+private fun LibraryRow(item: Bookmark, pinned: Boolean, click: () -> Unit, pin: () -> Unit,
+                       detail: String? = null, location: (() -> Unit)? = null) {
     val style = LocalAppearance.current
     val colors = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().clickable(onClick = click).heightIn(min = if (style.compact) 48.dp else 62.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Icon(painterResource(if (item.directory) R.drawable.dir else R.drawable.doc), null,
-            Modifier.size(if (style.large) 36.dp else 28.dp), tint = colors.primary)
+        EntrySymbol(item.name, item.directory, item.mime)
         Spacer(Modifier.width(14.dp))
-        Text(item.name, Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-        IconButton(pin) {
-            if (pinned) Icon(Icons.Default.Star, stringResource(R.string.unpin), tint = colors.primary)
-            else Icon(painterResource(R.drawable.star_outline), stringResource(R.string.pin), tint = colors.onSurfaceVariant)
+        Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+            Text(item.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+            if (detail != null) Text(detail, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
+        if (location == null) {
+            IconButton(pin) {
+                if (pinned) Icon(Icons.Default.Star, stringResource(R.string.unpin), tint = colors.primary)
+                else Icon(painterResource(R.drawable.star_outline), stringResource(R.string.pin), tint = colors.onSurfaceVariant)
+            }
+        } else {
+            var menu by remember(item.ref) { mutableStateOf(false) }
+            Box {
+                IconButton({ menu = true }) {
+                    Icon(Icons.Default.MoreVert, stringResource(R.string.entry_options, item.name), tint = colors.onSurfaceVariant)
+                }
+                DropdownMenu(menu, { menu = false }) {
+                    DropdownMenuItem({ Text(stringResource(R.string.location)) }, { menu = false; location() },
+                        leadingIcon = { Icon(painterResource(R.drawable.pref_folder), null) })
+                    DropdownMenuItem({ Text(stringResource(if (pinned) R.string.unpin else R.string.pin)) },
+                        { menu = false; pin() }, leadingIcon = { Icon(Icons.Default.Star, null) })
+                }
+            }
         }
     }
 }

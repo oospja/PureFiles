@@ -66,7 +66,6 @@
     <string name="replace_file">Заменить</string>
     <string name="confirm_replace">Подтвердить замену</string>
     <string name="verifying">Проверка копии</string>
-    <string name="byte_progress">%1$d / %2$d байт</string>
     <string name="destination">В папку %1$s</string>
     <string name="delete_warning">Всё содержимое выбранных папок, включая скрытые файлы, будет удалено безвозвратно. Отмена не восстановит удалённые объекты.</string>
     <string name="import_title">Сохранить в PureFiles</string>
@@ -126,11 +125,11 @@
     <string name="trash_error">Проверьте права доступа и наличие исходной папки.</string>
     <string name="pack_zip">Создать ZIP</string>
     <string name="extract_archive">Распаковать архив</string>
-    <string name="archive_policy">Будет создан новый файл или папка. Существующие файлы сохранятся. Лимит — 10 000 объектов и 2 ГиБ без сжатия.</string>
+    <string name="archive_policy">Будет создан новый файл или папка. Существующие файлы сохранятся. Лимит — 10 000 объектов и 5 ГиБ без сжатия.</string>
     <string name="zip_empty">Пустой архив</string>
     <string name="prev_page">Назад</string>
     <string name="next_page">Далее</string>
-    <string name="archive_error">Проверьте целостность архива, имена, папку назначения и лимиты. Существующие файлы не заменены.</string>
+    <string name="archive_error">До 5 ГиБ без сжатия и 10 000 записей. Проверьте целостность архива, имена, папку назначения и лимиты. Существующие файлы не заменены.</string>
     <string name="trash_cancelled">Операция прервана. Проверьте корзину и исходную папку.</string>
     <string name="preview_error">Не удалось открыть документ. Проверьте формат и доступ. Лимит просмотра ZIP — 128 МиБ.</string>
     <string name="documents_root">Загрузки · Только чтение</string>
@@ -157,6 +156,23 @@
     <string name="settings_failure">Не удалось перенести настройки. Проверьте файл и права доступа.</string>
     <string name="settings_app">Приложение</string>
     <string name="settings_transfer">Перенос настроек</string>
-    <string name="trash_hint">Восстановление и удаление файлов</string>
+    <string name="trash_hint">Вернуть или удалить файлы</string>
     <string name="folder_hint">Чтение через системное окно</string>
+    <string name="edit_text_file">Изменить</string>
+    <string name="save_copy">Сохранить копию</string>
+    <string name="copy_saved">Копия сохранена</string>
+    <string name="copy_failed">Не удалось сохранить копию. Правки остались в редакторе.</string>
+    <string name="discard_prompt">Отменить несохранённые изменения?</string>
+    <string name="discard_edits">Выйти без сохранения</string>
+    <string name="seek_forward">Вперёд на 10 секунд</string>
+    <string name="seek_back">Назад на 10 секунд</string>
+    <string name="char_count">Символов · %1$d</string>
+    <string name="unsaved_changes">Есть изменения</string>
+    <string name="browse_files">Перейти к файлам</string>
+    <string name="favorite_hint">Нажмите звезду рядом с папкой на главной или выберите «В избранное» в меню файла.</string>
+    <string name="modified_on">Изменено %1$s</string>
+    <string name="item_count">Объектов · %1$d</string>
+    <string name="sort_by">Сортировка</string>
+    <string name="export_detail">Сохранить тему и вид списка</string>
+    <string name="import_detail">Восстановить настройки из файла</string>
 </resources>

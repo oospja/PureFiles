@@ -20,7 +20,7 @@ import java.nio.ByteBuffer
 import java.util.UUID
 
 data class Incoming(val uri: Uri, val mime: String, val name: String, val size: Long?)
-data class Preview(val text: String? = null, val bitmap: Bitmap? = null, val page: Int = 0, val pages: Int = 0,
+data class Preview(val text: String? = null, val bom: Boolean = false, val bitmap: Bitmap? = null, val page: Int = 0, val pages: Int = 0,
     val entries: List<String>? = null)
 data class Destination(val uri: Uri, val name: String)
 
@@ -64,7 +64,7 @@ class IncomingStore(private val context: Context) {
             val fd = requireNotNull(resolver.openFileDescriptor(file.uri, "r"))
             return renderPdf(fd, page)
         }
-        if (file.mime == "application/zip" || file.mime == DOCX) {
+        if (file.mime == "application/zip" || file.mime == DOCX || file.mime == ODT) {
             val limit = 128L * 1024 * 1024
             require((file.size ?: 0) <= limit)
             val temp = java.io.File.createTempFile("preview", ".zip", context.cacheDir)
@@ -83,11 +83,11 @@ class IncomingStore(private val context: Context) {
                         }
                     }
                 }
-                if (file.mime == DOCX) return Preview(text = documentText(temp))
+                if (file.mime != "application/zip") return Preview(text = documentText(temp, file.mime == ODT))
                 return Preview(entries = com.purefiles.explorer.core.operations.zipContents(temp))
             } finally { temp.delete() }
         }
-        if (file.mime == "text/plain") {
+        if (file.mime == "text/plain" || file.mime in sourceTypes) {
             val limit = 1024 * 1024
             if ((file.size ?: 0) > limit) throw TextLimit()
             val out = ByteArrayOutputStream()
@@ -103,7 +103,7 @@ class IncomingStore(private val context: Context) {
             }
             val text = Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(out.toByteArray())).toString()
             require('\u0000' !in text)
-            return Preview(text = text.removePrefix("\uFEFF"))
+            return Preview(text = text.removePrefix("\uFEFF"), bom = text.startsWith("\uFEFF"))
         }
         val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, file.uri)) { decoder, info, _ ->
             require(info.mimeType == file.mime)
@@ -126,6 +126,17 @@ class IncomingStore(private val context: Context) {
 
     suspend fun save(file: Incoming, dest: Destination, progress: (Long) -> Unit): String {
         readable(file.uri)
+        return writeNew(file, dest, progress) { requireNotNull(resolver.openInputStream(file.uri)) }
+    }
+
+    suspend fun saveText(file: Incoming, tree: Uri, text: String, bom: Boolean): String {
+        require(file.mime == "text/plain")
+        val bytes = editorBytes(text, bom)
+        return writeNew(file.copy(size = bytes.size.toLong()), destination(tree), {}) { bytes.inputStream() }
+    }
+
+    private suspend fun writeNew(file: Incoming, dest: Destination, progress: (Long) -> Unit,
+                                 source: () -> java.io.InputStream): String {
         val root = dest.uri
         val children = Documents.buildChildDocumentsUriUsingTree(root, Documents.getDocumentId(root))
         val names = hashSetOf<String>()
@@ -145,7 +156,7 @@ class IncomingStore(private val context: Context) {
             name = file.name.take(dot) + " (${index++})" + file.name.drop(dot)
         }
         val buffer = ByteArray(128 * 1024)
-        requireNotNull(resolver.openInputStream(file.uri)).use { input ->
+        source().use { input ->
             currentCoroutineContext().ensureActive()
             val target = Documents.createDocument(resolver, root, file.mime, name) ?: throw IOException()
             require(target.authority == root.authority && target != file.uri &&
@@ -192,4 +203,11 @@ internal fun renderPdf(fd: android.os.ParcelFileDescriptor, index: Int): Preview
             Preview(bitmap = bitmap, page = index, pages = renderer.pageCount)
         }
     }
+}
+
+internal fun editorBytes(text: String, bom: Boolean): ByteArray {
+    require('\u0000' !in text)
+    val bytes = (if (bom) "\uFEFF$text" else text).encodeToByteArray(throwOnInvalidSequence = true)
+    if (bytes.size > 1024 * 1024) throw TextLimit()
+    return bytes
 }

@@ -16,6 +16,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree
 import androidx.activity.viewModels
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import com.purefiles.explorer.core.designsystem.ViewerHeader
+import com.purefiles.explorer.core.designsystem.FormatLabel
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
@@ -31,12 +37,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.purefiles.explorer.R
+import com.purefiles.explorer.core.designsystem.rememberViewerControls
 import com.purefiles.explorer.core.designsystem.SavedTheme
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -49,6 +57,10 @@ data class IncomingState(
     val message: Int? = null,
     val saved: List<String> = emptyList(),
     val bytes: Long = 0,
+    val draft: String? = null,
+    val baseline: String? = null,
+    val writing: Boolean = false,
+    val notice: Int? = null,
 )
 
 class IncomingModel(application: Application) : AndroidViewModel(application) {
@@ -76,6 +88,30 @@ class IncomingModel(application: Application) : AndroidViewModel(application) {
             }
             val preview = if (view && files.single().mime !in mediaViewTypes) store.preview(files.single()) else null
             mutable.value = IncomingState(files, preview, busy = false)
+        }
+    }
+
+    fun edit(text: String) {
+        mutable.update {
+            if (it.writing) it else it.copy(draft = text, baseline = it.baseline ?: it.preview?.text, notice = null)
+        }
+    }
+
+    fun saveCopy(tree: Uri) {
+        val current = mutable.value
+        val text = current.draft ?: return
+        if (current.writing) return
+        mutable.update { it.copy(writing = true, notice = null) }
+        viewModelScope.launch(Dispatchers.IO) {
+            val result = try {
+                store.saveText(current.files.single(), tree, text, current.preview?.bom == true)
+                R.string.copy_saved
+            } catch (e: CancellationException) { throw e }
+            catch (_: TextLimit) { R.string.text_limit }
+            catch (_: IncompleteWrite) { R.string.partial_import }
+            catch (_: Exception) { R.string.copy_failed }
+            mutable.update { it.copy(writing = false, notice = result,
+                baseline = if (result == R.string.copy_saved) text else it.baseline) }
         }
     }
 
@@ -129,6 +165,7 @@ class ImportActivity : IncomingActivity(false)
 
 abstract class IncomingActivity(private val view: Boolean) : ComponentActivity() {
     private val model by viewModels<IncomingModel>()
+    private val copyFolder = registerForActivityResult(OpenDocumentTree()) { it?.let(model::saveCopy) }
     private val folder = registerForActivityResult(OpenDocumentTree()) { it?.let(model::folder) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -149,12 +186,16 @@ abstract class IncomingActivity(private val view: Boolean) : ComponentActivity()
                     PlaybackDialog(model.player) { finish() }
                     return@SavedTheme
                 }
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    Column(Modifier.safeDrawingPadding().padding(16.dp),
+                if (view && media?.mime == "text/plain" && state.preview?.text != null) {
+                    TextEditor(state, model::edit, { copyFolder.launch(null) }, close)
+                    return@SavedTheme
+                }
+                val controls = rememberViewerControls(view && !state.busy && state.preview != null && state.message == null)
+                Surface(Modifier.fillMaxSize().then(if (view) controls.input else Modifier), color = MaterialTheme.colorScheme.background) {
+                    Column(Modifier.safeDrawingPadding().padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(if (view) state.files.firstOrNull()?.name ?: stringResource(R.string.app_name)
-                            else stringResource(R.string.import_title), maxLines = 2,
-                            style = MaterialTheme.typography.titleLarge)
+                        if (view && controls.visible) ViewerHeader(media?.name ?: stringResource(R.string.app_name), close)
+                        if (!view) Text(stringResource(R.string.import_title), style = MaterialTheme.typography.titleLarge)
                         when {
                             state.message != null -> {
                                 Text(stringResource(if (view && state.message == R.string.bad_attachment) R.string.preview_error else state.message!!))
@@ -191,28 +232,52 @@ abstract class IncomingActivity(private val view: Boolean) : ComponentActivity()
                                                 translationY = pan.y
                                             })
                                     }
-                                    if (preview.pages > 0) Row(Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                        TextButton({ model.page(preview.page - 1) }, enabled = preview.page > 0) {
-                                            Text(stringResource(R.string.prev_page))
-                                        }
-                                        Text("${preview.page + 1} / ${preview.pages}")
-                                        TextButton({ model.page(preview.page + 1) }, enabled = preview.page + 1 < preview.pages) {
-                                            Text(stringResource(R.string.next_page))
+                                    if (controls.visible && preview.pages > 0) Surface(
+                                        modifier = Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally),
+                                        shape = RoundedCornerShape(28.dp)) {
+                                        Row(Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                            IconButton({ model.page(preview.page - 1) }, enabled = preview.page > 0) {
+                                                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.prev_page))
+                                            }
+                                            Text("${preview.page + 1} / ${preview.pages}", style = MaterialTheme.typography.labelLarge)
+                                            IconButton({ model.page(preview.page + 1) }, enabled = preview.page + 1 < preview.pages) {
+                                                Icon(Icons.AutoMirrored.Filled.ArrowForward, stringResource(R.string.next_page))
+                                            }
                                         }
                                     }
                                 }
                                 preview?.entries?.let { names ->
                                     if (names.isEmpty()) Text(stringResource(R.string.zip_empty))
                                     LazyColumn(Modifier.weight(1f)) {
-                                        items(names) { Text(it, Modifier.padding(vertical = 6.dp)) }
+                                        items(names) { path ->
+                                            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                                val folder = path.endsWith('/')
+                                                val clean = path.removeSuffix("/")
+                                                val name = clean.substringAfterLast('/')
+                                                Box(Modifier.width(64.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                                    if (folder) Icon(painterResource(R.drawable.dir), null,
+                                                        tint = MaterialTheme.colorScheme.primary)
+                                                    else FormatLabel(name.substringAfterLast('.', "…").take(4).uppercase())
+                                                }
+                                                Column(Modifier.weight(1f)) {
+                                                    Text(name, style = MaterialTheme.typography.bodyMedium)
+                                                    if ('/' in clean) Text(clean.substringBeforeLast('/'),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                                 state.preview?.text?.let {
                                     Text(it.ifEmpty { stringResource(R.string.empty_text) },
                                         Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                                        fontFamily = FontFamily.Monospace)
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontFamily = if (media?.mime in sourceTypes) FontFamily.Monospace else FontFamily.Default)
                                 }
                             }
                             else -> {
@@ -230,7 +295,7 @@ abstract class IncomingActivity(private val view: Boolean) : ComponentActivity()
                                 Button(model::save, enabled = state.destination != null) { Text(stringResource(R.string.save_files)) }
                             }
                         }
-                        TextButton(close) {
+                        if (!view) TextButton(close) {
                             Text(stringResource(if (state.busy || !view && state.message == null) R.string.cancel else R.string.close))
                         }
                     }

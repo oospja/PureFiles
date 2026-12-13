@@ -9,10 +9,46 @@ import java.io.*
 import java.util.zip.*
 
 class ArchiveTest {
-    @get:Rule val temp = TemporaryFolder()
+    @get:Rule val temp = TemporaryFolder(File("build").apply { mkdirs() })
     private val root get() = temp.root.canonicalFile
     private val local get() = LocalOperations(root, { true })
     private val archives get() = Archives(local)
+    @Test fun rejectsOversizedFileBeforeReading() {
+        Assume.assumeTrue(System.getenv("PF_LARGE_ZIP") == "1")
+        val file = root.resolve("huge.bin")
+        RandomAccessFile(file, "rw").use { it.setLength(5L * 1024 * 1024 * 1024 + 1) }
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { archives.run(listOf(file), root, false) { fail("unexpected transfer") } }
+        }
+        assertEquals(listOf(file), root.listFiles()!!.toList())
+    }
+
+    @Test fun zip64RoundTrip() = runBlocking {
+        Assume.assumeTrue(System.getenv("PF_LARGE_ZIP") == "1")
+        val size = 5L * 1024 * 1024 * 1024
+        val file = root.resolve("large.bin")
+        RandomAccessFile(file, "rw").use {
+            it.seek(size - 1)
+            it.write(42)
+        }
+        val zip = archives.run(listOf(file), root, false) {}
+        val restored = archives.run(listOf(zip), root, true) {}.resolve(file.name)
+        assertEquals(size, restored.length())
+        fun digest(source: File): ByteArray {
+            val hash = java.security.MessageDigest.getInstance("SHA-256")
+            source.inputStream().use { input ->
+                val buffer = ByteArray(256 * 1024)
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    hash.update(buffer, 0, n)
+                }
+            }
+            return hash.digest()
+        }
+        assertArrayEquals(digest(file), digest(restored))
+    }
+
     private fun zip(vararg names: String): File {
         val file = root.resolve("input.zip")
         ZipOutputStream(file.outputStream()).use { out ->
@@ -87,7 +123,7 @@ class ArchiveTest {
     }
 
     @Test fun inflatedSizeRejected() {
-        val file = zip("tiny")
+        val file = zip("tiny", "other")
         val bytes = file.readBytes()
         val central = (0..bytes.size - 4).first { bytes[it] == 80.toByte() && bytes[it+1] == 75.toByte()
             && bytes[it+2] == 1.toByte() && bytes[it+3] == 2.toByte() }
@@ -99,7 +135,10 @@ class ArchiveTest {
         assertThrows(NoSpace::class.java) {
             runBlocking { Archives(local) { 10000000 }.run(listOf(file), root, true) {} }
         }
-        bytes[central+27] = 129.toByte()
+        // Two entries of at least 3 GiB exceed the aggregate 5 GiB limit.
+        val second = central + 46 + "tiny".length
+        bytes[central+27] = 192.toByte()
+        bytes[second+27] = 192.toByte()
         file.writeBytes(bytes)
         assertThrows(IllegalArgumentException::class.java) { runBlocking { zipContents(file) } }
     }

@@ -1,5 +1,18 @@
 # Изменения PureFiles
 
+## 1.0.6 · 13.12.2026
+
+- Главная показывает даты папок и расположение недавних файлов. В браузере появились строка сортировки, сетка с плитками и нижняя панель действий. В избранном папки и файлы разделены.
+- Home shows folder dates and recent file locations. Files adds a sort control, grid tiles and an action sheet. Favorites groups folders and files separately.
+
+- Общая панель просмотрщиков, перемотка на 10 секунд, первый кадр видео, новый список ZIP и прогресс операций.
+- Shared viewer header, 10-second seeking, video preview frame, revised ZIP listing and transfer progress.
+
+- ZIP до 5 ГиБ несжатых данных, ускоренное сжатие, оптимизация фильтрации категорий. Размер архива может увеличиться. Предпросмотр ZIP до 128 МиБ.
+- Редактор TXT с сохранением копии, автоскрытие панелей, текстовый просмотр ODT, CSV, Markdown, JSON и XML.
+- ZIP supports up to 5 GiB of uncompressed data. Faster compression may produce larger archives. ZIP preview remains limited to 128 MiB. Category filtering reuses extension sets.
+- Edit TXT and save a copy. Viewer controls hide after inactivity. Read ODT, CSV, Markdown, JSON and XML as text.
+
 ## 1.0.5 · 13.12.2026
 
 - Открытие MP3 и MP4 из других приложений, распознавание дополнительных MIME-типов, текстовый просмотр DOCX.

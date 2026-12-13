@@ -66,7 +66,6 @@
     <string name="replace_file">Replace</string>
     <string name="confirm_replace">Confirm replacement</string>
     <string name="verifying">Verifying copy</string>
-    <string name="byte_progress">%1$d / %2$d B</string>
     <string name="destination">To %1$s</string>
     <string name="delete_warning">All contents including hidden files will be deleted permanently. Cancellation cannot restore deleted items.</string>
     <string name="import_title">Save to PureFiles</string>
@@ -126,11 +125,11 @@
     <string name="trash_error">Check access and whether the original folder exists.</string>
     <string name="pack_zip">Create ZIP</string>
     <string name="extract_archive">Extract archive</string>
-    <string name="archive_policy">A new file or folder will be created. Existing items will be kept. Limit 10,000 entries and 2 GiB unpacked.</string>
+    <string name="archive_policy">A new file or folder will be created. Existing items will be kept. Limit 10,000 entries and 5 GiB unpacked.</string>
     <string name="zip_empty">Empty ZIP</string>
     <string name="prev_page">Previous</string>
     <string name="next_page">Next</string>
-    <string name="archive_error">Check the archive, entry names, destination and size limits. No existing files were replaced.</string>
+    <string name="archive_error">Up to 5 GiB uncompressed and 10,000 entries. Check the archive, entry names, destination and size limits. No existing files were replaced.</string>
     <string name="trash_cancelled">Operation interrupted. Check the trash and original folder.</string>
     <string name="preview_error">Cannot preview this document. Check the format and access. ZIP preview limit is 128 MiB.</string>
     <string name="documents_root">Downloads · Read only</string>
@@ -159,4 +158,21 @@
     <string name="settings_transfer">Transfer settings</string>
     <string name="trash_hint">Restore or permanently delete files</string>
     <string name="folder_hint">Read a folder via the system picker</string>
+    <string name="edit_text_file">Edit</string>
+    <string name="save_copy">Save copy</string>
+    <string name="copy_saved">Copy saved</string>
+    <string name="copy_failed">Could not save copy. Your edits are still here.</string>
+    <string name="discard_prompt">Discard unsaved changes?</string>
+    <string name="discard_edits">Discard</string>
+    <string name="seek_forward">Forward 10 seconds</string>
+    <string name="seek_back">Back 10 seconds</string>
+    <string name="char_count">Characters · %1$d</string>
+    <string name="unsaved_changes">Unsaved changes</string>
+    <string name="browse_files">Browse files</string>
+    <string name="favorite_hint">Tap the star next to a folder or choose Add to favorites from a file menu.</string>
+    <string name="modified_on">Modified %1$s</string>
+    <string name="item_count">Items · %1$d</string>
+    <string name="sort_by">Sort</string>
+    <string name="export_detail">Save appearance and file view preferences</string>
+    <string name="import_detail">Restore preferences from a file</string>
 </resources>

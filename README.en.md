@@ -11,7 +11,7 @@ No ads, accounts or Internet permission
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.1.21-BFA1FF?style=flat-square&labelColor=212121)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack-Compose-82B1FF?style=flat-square&labelColor=212121)
 
-**[Download APK · v1.0.5 · 2.75 MiB](https://github.com/oospja/PureFiles/releases/download/v1.0.5/PureFiles-1.0.5.apk)**　·　[Releases](https://github.com/oospja/PureFiles/releases)　·　[Report a bug](https://github.com/oospja/PureFiles/issues/new)
+**[Download APK · v1.0.6 · 2.87 MiB](https://github.com/oospja/PureFiles/releases/download/v1.0.6/PureFiles-1.0.6.apk)**　·　[Releases](https://github.com/oospja/PureFiles/releases)　·　[Report a bug](https://github.com/oospja/PureFiles/issues/new)
 
 </div>
 
@@ -19,12 +19,12 @@ No ads, accounts or Internet permission
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/home.png" width="270" alt="Home"> | <img src="docs/screenshots/files.png" width="270" alt="Files and folders"> | <img src="docs/screenshots/appearance.png" width="270" alt="Appearance"> |
 
-## New in 1.0.5
+## New in 1.0.6
 
-- Open MP3 and MP4 from other apps. Pause and seek in the built-in player.
-- Read DOCX as plain text without the original layout. Legacy DOC requires an external app.
-- Check folder sizes and find duplicates using SHA-256. Removing files requires confirmation.
-- Extract GZIP and JAR archives, explore the redesigned settings and transfer preferences via a file.
+- Sort files above the list and open file actions in a bottom sheet. Home, Favorites and Settings have been refreshed.
+- Edit TXT files and save a separate copy. Read ODT, CSV, Markdown, JSON and XML as text.
+- Viewer controls hide after five seconds. Skip forward or back 10 seconds during playback.
+- Create ZIP files and extract ZIP, JAR and GZIP archives with up to 5 GiB of uncompressed data. ZIP preview is limited to 128 MiB.
 
 ## What you can do
 
@@ -42,7 +42,7 @@ Screenshots show the Russian interface on a Redmi Note 14 Pro 4G running Android
 
 ## Install and update
 
-1. Download the [signed APK](https://github.com/oospja/PureFiles/releases/download/v1.0.5/PureFiles-1.0.5.apk) on Android 11 or later.
+1. Download the [signed APK](https://github.com/oospja/PureFiles/releases/download/v1.0.6/PureFiles-1.0.6.apk) on Android 11 or later.
 2. Open the file. If Android asks you to allow installs from this source, you can turn the permission off again after installation.
 3. Open **PureFiles**. Choose a folder through the system picker for read-only access. Grant all-files access to manage shared storage.
 
@@ -59,10 +59,10 @@ Keep the app open during long operations. Text previews support up to 1 MiB. Enc
 
 ## Verify the APK
 
-**SHA-256 · PureFiles-1.0.5.apk**
+**SHA-256 · PureFiles-1.0.6.apk**
 
 ```text
-efd3a1ed5abf8d7aa265ba5cda310d41532f81778357fde6994c8ef3b765719f
+622945bfd609cf9095d574512192bce193b69b2b49e2688507f855240f3f5d1e
 ```
 
 ## Build from source

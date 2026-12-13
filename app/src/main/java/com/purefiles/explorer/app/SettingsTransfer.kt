@@ -20,11 +20,11 @@ internal fun SettingsTransfer(browser: BrowserModel, refresh: () -> Unit) {
     }
     val restore = rememberLauncherForActivityResult(OpenDocument()) { pending = it }
     SettingsGroup(R.string.settings_transfer) {
-        SettingsRow(R.drawable.pref_export, stringResource(R.string.settings_export)) {
+        SettingsRow(R.drawable.pref_export, stringResource(R.string.settings_export), stringResource(R.string.export_detail)) {
             export.launch("PureFiles-settings.txt")
         }
         SettingsDivider()
-        SettingsRow(R.drawable.pref_import, stringResource(R.string.settings_import)) {
+        SettingsRow(R.drawable.pref_import, stringResource(R.string.settings_import), stringResource(R.string.import_detail)) {
             restore.launch(arrayOf("text/plain", "application/octet-stream"))
         }
     }

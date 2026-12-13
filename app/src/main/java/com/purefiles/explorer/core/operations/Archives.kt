@@ -8,7 +8,7 @@ import java.util.UUID
 import java.util.zip.*
 
 private const val MAX_ENTRIES = 10000
-private const val MAX_BYTES = 2L * 1024 * 1024 * 1024
+internal const val MAX_BYTES = 5L * 1024 * 1024 * 1024
 private const val RESERVE = 8L * 1024 * 1024
 
 fun canExtract(name: String) = when (name.substringAfterLast('.', "").lowercase()) {
@@ -62,7 +62,7 @@ class Archives(private val local: LocalOperations, private val space: (File) -> 
         }
         val buffer = ByteArray(65536)
         suspend fun transfer(input: InputStream, output: OutputStream, label: String, size: Long?, crc: Long? = null) {
-            val checksum = CRC32()
+            val checksum = crc?.let { CRC32() }
             var count = 0L
             var last = 0L
             while (true) {
@@ -77,10 +77,10 @@ class Archives(private val local: LocalOperations, private val space: (File) -> 
                     report(Progress(label, count, size ?: 0L))
                     last = count
                 }
-                checksum.update(buffer, 0, n)
+                checksum?.update(buffer, 0, n)
                 output.write(buffer, 0, n)
             }
-            if (size != null && count != size || crc != null && checksum.value != crc) throw IOException()
+            if (size != null && count != size || crc != null && checksum?.value != crc) throw IOException()
         }
         try {
             if (space(folder) < RESERVE) throw NoSpace()
@@ -128,7 +128,8 @@ class Archives(private val local: LocalOperations, private val space: (File) -> 
                 var total = 0L
                 create(temp, false)
                 ZipOutputStream(Files.newOutputStream(temp.toPath(), StandardOpenOption.WRITE,
-                    LinkOption.NOFOLLOW_LINKS).buffered()).use { zip ->
+                    LinkOption.NOFOLLOW_LINKS).buffered(256 * 1024)).use { zip ->
+                    zip.setLevel(Deflater.BEST_SPEED)
                     suspend fun add(file: File, path: String) {
                         currentCoroutineContext().ensureActive()
                         require(names.size < MAX_ENTRIES && names.add(checkedName(path).lowercase()))

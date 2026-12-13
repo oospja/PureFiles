@@ -12,6 +12,13 @@ class IntegrationTest {
         assertEquals("application/pdf", resolvedType("a.PDF", null))
         assertEquals(DOCX, resolvedType("report.docx", "application/zip"))
         assertEquals("image/png", resolvedType("fake.mp4", "image/png"))
+        assertEquals("text/csv", resolvedType("a.csv", "text/comma-separated-values"))
+        assertEquals("application/xml", resolvedType("a.xml", "text/xml"))
+        assertEquals(ODT, resolvedType("report.ODT", "application/zip"))
+        for (ext in listOf("md", "markdown", "csv", "xml", "json", "odt")) {
+            assertTrue(resolvedType("file.$ext", "application/octet-stream") in previewTypes)
+        }
+        assertEquals("image/png", resolvedType("fake.odt", "image/png"))
         assertNull(resolvedType("file.doc", null))
         assertFalse("*/*" in mediaViewTypes)
     }

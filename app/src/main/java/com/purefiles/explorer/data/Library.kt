@@ -13,18 +13,22 @@ import org.json.JSONArray
 
 enum class Category { PHOTO, VIDEO, MUSIC, DOCUMENT, DOWNLOAD, APK, ARCHIVE }
 
+private val documentExtensions = setOf("pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "rtf", "epub", "csv", "md", "markdown", "json", "xml", "txt")
+
+private val archiveExtensions = setOf("zip", "rar", "7z", "tar", "jar", "gzip", "gz", "bz2", "xz")
+
 fun Category.matches(item: FileEntry): Boolean {
     if (item.directory) return false
-    val ext = item.name.substringAfterLast('.', "").lowercase()
+    fun extension() = item.name.substringAfterLast('.', "").lowercase()
     return when (this) {
         Category.PHOTO -> item.mime?.startsWith("image/") == true
         Category.VIDEO -> item.mime?.startsWith("video/") == true
         Category.MUSIC -> item.mime?.startsWith("audio/") == true
         Category.DOCUMENT -> item.mime?.startsWith("text/") == true ||
-            ext in setOf("pdf","doc","docx","xls","xlsx","ppt","pptx","odt","ods","rtf","epub")
+            extension() in documentExtensions
         Category.DOWNLOAD -> (item.ref as? FileRef.Local)?.path?.contains("/Download/", true) == true
-        Category.APK -> ext == "apk"
-        Category.ARCHIVE -> ext in setOf("zip","rar","7z","tar","jar","gzip","gz","bz2","xz")
+        Category.APK -> extension() == "apk"
+        Category.ARCHIVE -> extension() in archiveExtensions
     }
 }
 
@@ -42,7 +46,8 @@ data class LibraryState(
     val grid: Boolean = false,
     val error: Boolean = false,
 )
-data class Storage(val total: Long, val free: Long, val folders: List<File>)
+data class Storage(val total: Long, val free: Long, val folders: List<File>,
+                   val modified: Map<String, Long> = emptyMap())
 
 internal val styleKey = stringPreferencesKey("appearance")
 private val pins = stringPreferencesKey("pins")
@@ -82,7 +87,7 @@ class Library(private val context: Context) {
             listOf("DCIM","Download","Documents","Music","Pictures","Movies").map { File(root, it) }
                 .filter { it.isDirectory && it.canRead() && it.canonicalFile == it }
         } else emptyList()
-        Storage(stat.totalBytes, stat.availableBytes, folders)
+        Storage(stat.totalBytes, stat.availableBytes, folders, folders.associate { it.path to it.lastModified() })
     }
 
     suspend fun style(a: Appearance) {

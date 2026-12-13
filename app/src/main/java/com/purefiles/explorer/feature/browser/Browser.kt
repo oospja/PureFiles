@@ -3,6 +3,10 @@ package com.purefiles.explorer.feature.browser
 import android.content.*
 import android.text.format.Formatter
 import androidx.compose.foundation.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import com.purefiles.explorer.core.designsystem.EntrySymbol
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.material.icons.Icons
@@ -32,6 +36,7 @@ import com.purefiles.explorer.core.operations.validName
 import com.purefiles.explorer.core.operations.canExtract
 import com.purefiles.explorer.core.operations.Action
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Browser(model: BrowserModel, access: Access, settings: () -> Unit, home: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -114,8 +119,8 @@ fun Browser(model: BrowserModel, access: Access, settings: () -> Unit, home: () 
                         stringResource(if (state.search == null) R.string.search else R.string.close))
                 }
                 IconButton(model::grid) {
-                    Icon(if (state.grid) Icons.AutoMirrored.Filled.List else Icons.Default.Menu,
-                        stringResource(if (state.grid) R.string.list_view else R.string.grid_view))
+                    if (state.grid) Icon(Icons.AutoMirrored.Filled.List, stringResource(R.string.list_view))
+                    else Icon(painterResource(R.drawable.grid_view), stringResource(R.string.grid_view))
                 }
                 Box {
                     IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, stringResource(R.string.options)) }
@@ -129,12 +134,6 @@ fun Browser(model: BrowserModel, access: Access, settings: () -> Unit, home: () 
                         if (operation.request == null && access.full && access.tree != null) DropdownMenuItem({
                             Text(if (useTree) stringResource(R.string.full) else access.folder.orEmpty())
                         }, { menu = false; useTree = !useTree })
-                        HorizontalDivider()
-                        val labels = stringArrayResource(R.array.orders)
-                        Order.entries.forEach { order ->
-                            DropdownMenuItem({ Text(labels[order.ordinal]) }, { menu = false; model.sort(order) },
-                                trailingIcon = { if (state.order == order) Text(if (state.descending) "↓" else "↑") })
-                        }
                     }
                 }
             }
@@ -157,10 +156,33 @@ fun Browser(model: BrowserModel, access: Access, settings: () -> Unit, home: () 
             LaunchedEffect(state.path, scroll.maxValue) {
                 if (style.motion) scroll.animateScrollTo(scroll.maxValue) else scroll.scrollTo(scroll.maxValue)
             }
-            if (category == null) Row(Modifier.horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
+            if (category == null && state.path.size > 1) Row(Modifier.horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
                 state.path.forEachIndexed { index, location ->
                     if (index > 0) Text("›")
                     TextButton({ model.up(index) }) { Text(location.name) }
+                }
+            }
+        }
+        if (!selecting && state.search == null && operation.request == null && !state.loading && state.error == null) {
+            var sorting by remember { mutableStateOf(false) }
+            val orders = stringArrayResource(R.array.orders)
+            Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.item_count, state.items.size), Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Box {
+                    TextButton({ sorting = true }) {
+                        Text(orders[state.order.ordinal])
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (state.descending) "↓" else "↑")
+                    }
+                    DropdownMenu(sorting, { sorting = false }) {
+                        Text(stringResource(R.string.sort_by), Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                        Order.entries.forEach { order ->
+                            DropdownMenuItem({ Text(orders[order.ordinal]) }, { sorting = false; model.sort(order) },
+                                trailingIcon = { if (state.order == order) Text(if (state.descending) "↓" else "↑") })
+                        }
+                    }
                 }
             }
         }
@@ -175,7 +197,10 @@ fun Browser(model: BrowserModel, access: Access, settings: () -> Unit, home: () 
         }
         val date = remember { DateFormat.getDateInstance(DateFormat.SHORT) }
         key(state.path, state.order, state.descending, state.search) {
-            LazyVerticalGrid(if (state.grid) GridCells.Adaptive(144.dp) else GridCells.Fixed(1)) {
+            LazyVerticalGrid(if (state.grid) GridCells.Adaptive(144.dp) else GridCells.Fixed(1),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(if (state.grid) 10.dp else 0.dp),
+                contentPadding = PaddingValues(bottom = 16.dp)) {
                 items(state.items, key = { it.ref.toString() }) { entry ->
                     val marked = entry.ref in state.selected
                     val colors = MaterialTheme.colorScheme
@@ -186,14 +211,16 @@ fun Browser(model: BrowserModel, access: Access, settings: () -> Unit, home: () 
                         entry.modified?.let { date.format(java.util.Date(it)) }
                     }
                     val details = listOfNotNull(
-                        if (entry.directory) stringResource(R.string.directory) else entry.mime ?: stringResource(R.string.file),
+                        if (entry.directory) stringResource(R.string.directory) else
+                            entry.name.substringAfterLast('.', "").takeIf { it.length in 1..6 }?.uppercase() ?: stringResource(R.string.file),
                         sizeText, dateText
                     ).joinToString(" · ")
                     val modifier = Modifier.fillMaxWidth().heightIn(min = if (style.compact) 48.dp else 64.dp)
-                        .background(if (marked) colors.primaryContainer else colors.background)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(if (marked) colors.primaryContainer else if (state.grid) colors.surface else colors.background)
                         .semantics { selected = marked }
                         .combinedClickable(enabled = !state.loading, onClick = { model.enter(entry) }, onLongClick = { model.select(entry.ref) })
-                        .padding(horizontal = 10.dp, vertical = if (style.compact) 0.dp else 9.dp)
+                        .padding(start = 8.dp, end = 2.dp, top = if (style.compact) 2.dp else 8.dp, bottom = if (style.compact) 2.dp else 8.dp)
                     val icon: @Composable () -> Unit = {
                         val preview = if (!entry.directory && (entry.mime?.startsWith("image/") == true ||
                                 entry.mime?.startsWith("video/") == true)) {
@@ -201,52 +228,67 @@ fun Browser(model: BrowserModel, access: Access, settings: () -> Unit, home: () 
                                 value = model.thumbnail(entry)
                             }.value
                         } else null
-                        if (marked) Icon(Icons.Default.Check, null, tint = colors.primary)
+                        if (marked) Box(Modifier.size(if (state.grid) 56.dp else if (style.large) 48.dp else 40.dp).background(colors.primary, RoundedCornerShape(13.dp)),
+                            contentAlignment = Alignment.Center) { Icon(Icons.Default.Check, null, tint = colors.onPrimary) }
                         else if (preview != null) Image(preview.asImageBitmap(), null,
-                            Modifier.size(if (state.grid) 72.dp else if (style.large) 48.dp else 40.dp))
-                        else Icon(painterResource(if (entry.directory) R.drawable.dir else R.drawable.doc),
-                            null, Modifier.size(if (state.grid) 44.dp else if (style.large) 36.dp else 28.dp),
-                            tint = if (entry.directory) colors.primary else colors.onSurfaceVariant)
+                            Modifier.size(if (state.grid) 56.dp else if (style.large) 48.dp else 40.dp)
+                                .clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
+                        else EntrySymbol(entry.name, entry.directory, entry.mime, state.grid)
                     }
                     val info: @Composable () -> Unit = {
-                        Text(entry.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(entry.name, style = MaterialTheme.typography.titleSmall, minLines = if (state.grid) 2 else 1, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(details, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            maxLines = if (state.grid) 1 else 2, overflow = TextOverflow.Ellipsis)
                     }
                     var options by remember { mutableStateOf(false) }
                     val more: @Composable () -> Unit = {
                         if (!selecting && !state.loading) Box {
                             IconButton({ options = true }) {
-                                Icon(Icons.Default.MoreVert, stringResource(R.string.entry_options, entry.name))
+                                Icon(Icons.Default.MoreVert, stringResource(R.string.entry_options, entry.name), tint = colors.onSurfaceVariant)
                             }
-                            DropdownMenu(options, { options = false }) {
-                                val pinned = library.favorites.any { it.ref == entry.ref }
-                                DropdownMenuItem({ Text(stringResource(if (pinned) R.string.unpin else R.string.pin)) }, {
-                                    options = false
-                                    model.pin(Bookmark(entry.ref, entry.name, entry.directory, entry.mime))
-                                })
-                                if (operation.request == null && entry.ref is FileRef.Local) {
-                                    if (entry.directory) DropdownMenuItem({ Text(stringResource(R.string.scan_folder)) }, {
+                            if (options) ModalBottomSheet(onDismissRequest = { options = false },
+                                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                                containerColor = colors.surface) {
+                                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+                                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                        EntrySymbol(entry.name, entry.directory, entry.mime)
+                                        Column(Modifier.weight(1f)) {
+                                            Text(entry.name, style = MaterialTheme.typography.titleMedium,
+                                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                            Text(details, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                                        }
+                                    }
+                                    HorizontalDivider()
+                                    val pinned = library.favorites.any { it.ref == entry.ref }
+                                    DropdownMenuItem({ Text(stringResource(if (pinned) R.string.unpin else R.string.pin)) }, {
                                         options = false
-                                        model.scanner.start(java.io.File(entry.ref.path), access.showHidden, false)
-                                    })
-                                    OperationMenu(1, !entry.directory && canExtract(entry.name)) {
+                                        model.pin(Bookmark(entry.ref, entry.name, entry.directory, entry.mime))
+                                    }, leadingIcon = { Icon(Icons.Default.Star, null) })
+                                    if (!entry.directory) DropdownMenuItem({ Text(stringResource(R.string.share_files)) }, {
                                         options = false
-                                        model.transfers.prepare(it, listOf(entry.ref))
+                                        model.send(listOf(entry))
+                                    }, leadingIcon = { Icon(Icons.Default.Share, null) })
+                                    DropdownMenuItem({ Text(stringResource(if (entry.directory) R.string.open_entry else R.string.open_with)) }, {
+                                        options = false
+                                        if (entry.directory) model.enter(entry) else model.send(listOf(entry), false)
+                                    }, leadingIcon = { Icon(painterResource(if (entry.directory) R.drawable.pref_folder else R.drawable.pref_export), null) })
+                                    DropdownMenuItem({ Text(stringResource(R.string.select_entry)) }, {
+                                        options = false
+                                        model.select(entry.ref)
+                                    }, leadingIcon = { Icon(Icons.Default.Check, null) })
+                                    if (operation.request == null && entry.ref is FileRef.Local) {
+                                        if (entry.directory) DropdownMenuItem({ Text(stringResource(R.string.scan_folder)) }, {
+                                            options = false
+                                            model.scanner.start(java.io.File(entry.ref.path), access.showHidden, false)
+                                        }, leadingIcon = { Icon(Icons.Default.Info, null) })
+                                        OperationMenu(1, !entry.directory && canExtract(entry.name)) {
+                                            options = false
+                                            model.transfers.prepare(it, listOf(entry.ref))
+                                        }
                                     }
                                 }
-                                if (!entry.directory) DropdownMenuItem({ Text(stringResource(R.string.share_files)) }, {
-                                    options = false
-                                    model.send(listOf(entry))
-                                })
-                                DropdownMenuItem({ Text(stringResource(if (entry.directory) R.string.open_entry else R.string.open_with)) }, {
-                                    options = false
-                                    if (entry.directory) model.enter(entry) else model.send(listOf(entry), false)
-                                })
-                                DropdownMenuItem({ Text(stringResource(R.string.select_entry)) }, {
-                                    options = false
-                                    model.select(entry.ref)
-                                })
                             }
                         }
                     }
@@ -255,7 +297,8 @@ fun Browser(model: BrowserModel, access: Access, settings: () -> Unit, home: () 
                             icon()
                             more()
                         }
-                        info()
+                        Spacer(Modifier.height(10.dp))
+                        Column(Modifier.padding(end = 8.dp, bottom = 4.dp)) { info() }
                     }
                     else Row(modifier, verticalAlignment = Alignment.CenterVertically) {
                         icon()
