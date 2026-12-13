@@ -1,5 +1,15 @@
 # Изменения PureFiles
 
+## 1.0.8 · 13.12.2026
+
+- Поиск по умолчанию охватывает всю доступную память, даже если вы начали его внутри папки.
+- Чтобы ограничить поиск, включите «Только в этой папке и подпапках». При закрытии поиска область и фильтры сбрасываются.
+- В результатах для локальных файлов и папок виден путь. Совпадения можно открывать до конца поиска.
+
+- Search now covers all accessible storage by default, even when started inside a folder.
+- Turn on “Only this folder and its subfolders” to narrow the results. Closing search resets the scope and filters.
+- Local results show their parent paths. Open matches while the search is still running.
+
 ## 1.0.7 · 13.12.2026
 
 - При выборе нескольких файлов внизу доступны «Удалить», «Переместить» и «Ещё». В «Ещё» можно переименовать группу с нумерацией и сохранением расширений.

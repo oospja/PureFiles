@@ -11,7 +11,7 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.1.21-BFA1FF?style=flat-square&labelColor=212121)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack-Compose-82B1FF?style=flat-square&labelColor=212121)
 
-**[Скачать APK · v1.0.7 · 2.89 MiB](https://github.com/oospja/PureFiles/releases/download/v1.0.7/PureFiles-1.0.7.apk)**　·　[Релизы](https://github.com/oospja/PureFiles/releases)　·　[Сообщить об ошибке](https://github.com/oospja/PureFiles/issues/new)
+**[Скачать APK · v1.0.8 · 2.89 MiB](https://github.com/oospja/PureFiles/releases/download/v1.0.8/PureFiles-1.0.8.apk)**　·　[Релизы](https://github.com/oospja/PureFiles/releases)　·　[Сообщить об ошибке](https://github.com/oospja/PureFiles/issues/new)
 
 </div>
 
@@ -19,11 +19,11 @@
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/home.png" width="270" alt="Главная"> | <img src="docs/screenshots/files.png" width="270" alt="Файлы и папки"> | <img src="docs/screenshots/appearance.png" width="270" alt="Оформление"> |
 
-## Что нового в 1.0.7
+## Что нового в 1.0.8
 
-- При выборе нескольких файлов внизу доступны «Удалить», «Переместить» и «Ещё». В «Ещё» можно переименовать группу с нумерацией и сохранением расширений.
-- Флажок выделяет все элементы. Меню одного выбранного файла открывается рядом с ним.
-- Корзина открывается с Главной. Исправлено зависание индикатора обновления на Главной и в Избранном.
+- Поиск по умолчанию охватывает всю доступную память, даже если вы начали его внутри папки.
+- Чтобы ограничить поиск, включите «Только в этой папке и подпапках». При закрытии поиска область и фильтры сбрасываются.
+- В результатах для локальных файлов и папок виден путь. Совпадения можно открывать до конца поиска.
 
 ## Что умеет PureFiles
 
@@ -35,7 +35,7 @@
 
 ## Установка и обновление
 
-1. Скачайте [подписанный APK](https://github.com/oospja/PureFiles/releases/download/v1.0.7/PureFiles-1.0.7.apk) на устройство с Android 11 или новее.
+1. Скачайте [подписанный APK](https://github.com/oospja/PureFiles/releases/download/v1.0.8/PureFiles-1.0.8.apk) на устройство с Android 11 или новее.
 2. Откройте файл. Если Android запросит разрешение на установку из этого источника, его можно отключить сразу после установки.
 3. Запустите **«Мои файлы»**. Для чтения отдельной папки выберите её через системное окно. Полный доступ нужен для управления файлами в общей памяти.
 
@@ -52,10 +52,10 @@
 
 ## Проверка APK
 
-**SHA-256 · PureFiles-1.0.7.apk**
+**SHA-256 · PureFiles-1.0.8.apk**
 
 ```text
-be09b3eb04b6915352ccefae52c9b9eb21acf88dd0c9bee04bf5abe5a4609609
+ffef084a23554a5f3bc395000a71e781c4c2cae13e6d3287b26a8e8d3d83e8f5
 ```
 
 ## Сборка из исходников

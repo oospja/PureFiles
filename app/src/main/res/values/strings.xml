@@ -27,7 +27,7 @@
     <string name="close">Close</string>
     <string name="list_view">List</string>
     <string name="grid_view">Grid</string>
-    <string name="recursive">Subfolders</string>
+    <string name="folder_only">Only this folder and its subfolders</string>
     <string name="cancel">Cancel</string>
     <string name="browser_error">Folder or file unavailable, or no compatible app</string>
     <string name="empty_folder">Folder is empty</string>

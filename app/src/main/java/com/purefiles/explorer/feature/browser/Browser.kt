@@ -129,13 +129,14 @@ fun Browser(model: BrowserModel, access: Access, settings: () -> Unit, home: () 
             LaunchedEffect(focus) { focus.requestFocus() }
             OutlinedTextField(state.search!!, { model.search(it) }, Modifier.fillMaxWidth().focusRequester(focus),
                 placeholder = { Text(stringResource(R.string.search)) }, singleLine = true)
-            if (category == null) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val labels = stringArrayResource(R.array.kinds)
                 Kind.entries.forEach { kind ->
                     FilterChip(state.kind == kind, { model.filter(kind) }, { Text(labels[kind.ordinal]) })
                 }
-                FilterChip(state.recursive, model::scope, { Text(stringResource(R.string.recursive)) })
             }
+            if (state.canLimitSearch) FilterChip(state.folderOnly, model::scope,
+                { Text(stringResource(R.string.folder_only)) })
         } else {
             val scroll = rememberScrollState()
             LaunchedEffect(state.path, scroll.maxValue) {
@@ -204,7 +205,8 @@ fun Browser(model: BrowserModel, access: Access, settings: () -> Unit, home: () 
                         .clip(RoundedCornerShape(16.dp))
                         .background(if (marked) colors.primaryContainer else if (state.grid) colors.surface else colors.background)
                         .semantics { selected = marked }
-                        .combinedClickable(enabled = !state.loading, onClick = { model.enter(entry) }, onLongClick = { model.select(entry.ref) })
+                        .combinedClickable(enabled = !state.loading || state.search != null, onClick = { model.enter(entry) },
+                            onLongClick = { if (!state.loading) model.select(entry.ref) })
                         .padding(start = 8.dp, end = 2.dp, top = if (style.compact) 2.dp else 8.dp, bottom = if (style.compact) 2.dp else 8.dp)
                     val icon: @Composable () -> Unit = {
                         val preview = if (!entry.directory && (entry.mime?.startsWith("image/") == true ||
@@ -222,6 +224,13 @@ fun Browser(model: BrowserModel, access: Access, settings: () -> Unit, home: () 
                     }
                     val info: @Composable () -> Unit = {
                         Text(entry.name, style = MaterialTheme.typography.titleSmall, minLines = if (state.grid) 2 else 1, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (state.search != null && entry.ref is FileRef.Local) {
+                            val rootPath = (state.path.firstOrNull()?.ref as? FileRef.Local)?.path
+                            val parent = entry.ref.path.substringBeforeLast('/')
+                            Text(if (parent == rootPath) root else parent.removePrefix("$rootPath/"),
+                                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
                         Text(details, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
                             maxLines = if (state.grid) 1 else 2, overflow = TextOverflow.Ellipsis)
                     }

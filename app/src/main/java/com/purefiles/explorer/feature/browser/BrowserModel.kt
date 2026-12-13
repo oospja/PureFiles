@@ -28,11 +28,21 @@ data class BrowserState(
     val descending: Boolean = false,
     val grid: Boolean = false,
     val search: String? = null,
-    val recursive: Boolean = false,
+    val folderOnly: Boolean = false,
     val kind: Kind = Kind.ALL,
     val loading: Boolean = false,
     val error: Failure? = null
 )
+
+internal fun BrowserState.beginSearch() =
+    copy(search = "", folderOnly = false, kind = Kind.ALL)
+
+internal val BrowserState.canLimitSearch get() = category == null && path.size > 1
+
+internal val BrowserState.searchRoot get() =
+    if (search != null && !(canLimitSearch && folderOnly)) path.firstOrNull() else path.lastOrNull()
+
+internal fun BrowserState.endSearch() = copy(search = null, folderOnly = false, kind = Kind.ALL)
 
 private data class NamedEntry(val entry: FileEntry, val key: String)
 
@@ -182,7 +192,8 @@ class BrowserModel(app: Application) : AndroidViewModel(app) {
                 }
                 null -> listOf(root)
             }
-            val landing = base.copy(path = path, entryDepth = path.size, category = category, search = if (query) "" else null)
+            val targetState = base.copy(path = path, entryDepth = path.size, category = category)
+            val landing = if (query) targetState.beginSearch() else targetState.endSearch()
             if (item != null && !item.directory) {
                 mutable.value = landing
                 enter(FileEntry(item.ref, item.name, false, item.mime, null, null, emptySet()))
@@ -220,10 +231,15 @@ class BrowserModel(app: Application) : AndroidViewModel(app) {
         if (state.search == null && !state.loading && state.error == null &&
             state.category == null && state.path.lastOrNull()?.ref is FileRef.Local &&
             state.items.size <= 15000) searchSource = state.items
-        load(state.copy(search = query), typing = query != null)
+        val next = when {
+            query == null -> state.endSearch()
+            state.search == null -> state.beginSearch().copy(search = query)
+            else -> state.copy(search = query)
+        }
+        load(next, typing = query != null)
     }
     fun filter(kind: Kind) = load(current.copy(kind = kind))
-    fun scope() = load(current.copy(recursive = !current.recursive))
+    fun scope() = load(current.copy(folderOnly = !current.folderOnly))
     private fun saveLayout(state: BrowserState) {
         viewModelScope.launch {
             try { settings.layout(state.order.name, state.descending, state.grid) }
@@ -281,10 +297,21 @@ class BrowserModel(app: Application) : AndroidViewModel(app) {
     fun failed() { mutable.value = current.copy(error = Failure.UNAVAILABLE) }
 
     fun enter(item: FileEntry) {
-        if (current.loading) return
+        if (current.loading && current.search == null) return
         if (current.selected.isNotEmpty()) return select(item.ref)
         if (item.directory) {
-            load(current.copy(path = current.path + Location(item.ref, item.name), search = null))
+            val state = current
+            val root = state.path.first()
+            val path = when {
+                state.search == null -> state.path + Location(item.ref, item.name)
+                item.ref is FileRef.Local && root.ref is FileRef.Local ->
+                    listOf(root) + generateSequence(File(item.ref.path)) { it.parentFile }
+                        .takeWhile { it.path != root.ref.path }.toList().asReversed()
+                        .map { Location(FileRef.Local(it.path), it.name) }
+                else -> listOf(root, Location(item.ref, item.name))
+            }
+            load(state.endSearch().copy(path = path, category = null,
+                entryDepth = if (state.search == null) state.entryDepth else 1))
         } else {
             val file = item.copy(mime = resolvedType(item.name, item.mime))
             if (file.mime in playableTypes) {
@@ -312,16 +339,14 @@ class BrowserModel(app: Application) : AndroidViewModel(app) {
         if (!typing) searchSource = null
         val source = searchSource
         val input = next.copy(items = emptyList(), selected = emptySet())
-        val folder = input.path.lastOrNull() ?: return
+        val folder = input.searchRoot ?: return
         val showHidden = hidden
         runTask(input) {
             val query = input.search?.trim()
-            val local = folder.ref as? FileRef.Local
-            val direct = local != null && input.category == null && !input.recursive
+            val local = input.path.lastOrNull()?.ref as? FileRef.Local
             if (query != null) {
                 if (query.isEmpty()) return@runTask
-                if (!direct) delay(250)
-                else if (source != null) {
+                if (source != null && local != null) {
                     store.checkFolder(local)
                     val preview = source.filter { entry ->
                         ensureActive()
@@ -330,10 +355,10 @@ class BrowserModel(app: Application) : AndroidViewModel(app) {
                     }.ordered(input.order, input.descending)
                     withContext(Dispatchers.Main) { mutable.value = current.copy(items = preview) }
                 }
+                if (typing) delay(250)
             }
-            if (input.category != null) {
+            if (input.category != null && query == null) {
                 val rows = store.category(input.category, showHidden)
-                    .filter { query == null || it.name.contains(query, true) }
                     .ordered(input.order, input.descending)
                 withContext(Dispatchers.Main) { mutable.value = current.copy(items = rows) }
                 return@runTask
@@ -350,7 +375,7 @@ class BrowserModel(app: Application) : AndroidViewModel(app) {
                 val parent = queue.removeFirst()
                 if (!visited.add(parent)) continue
                 val children = try {
-                    if (direct && query != null && parent is FileRef.Local) store.matching(parent, query)
+                    if (query != null && parent is FileRef.Local) store.matching(parent, query, includeDirectories = true)
                     else store.list(parent)
                 }
                 catch (e: Exception) {
@@ -362,8 +387,8 @@ class BrowserModel(app: Application) : AndroidViewModel(app) {
                     ensureActive()
                     if (!showHidden && entry.name.startsWith('.')) continue
                     if (query != null) {
-                        if (entry.directory && input.recursive) queue.add(entry.ref)
-                        if (!direct && !entry.name.contains(query, true)) continue
+                        if (entry.directory) queue.add(entry.ref)
+                        if (!entry.name.contains(query, true)) continue
                         if (input.kind == Kind.FILES && entry.directory ||
                             input.kind == Kind.FOLDERS && !entry.directory) continue
                     }

@@ -27,7 +27,7 @@
     <string name="close">Закрыть</string>
     <string name="list_view">Список</string>
     <string name="grid_view">Сетка</string>
-    <string name="recursive">В подпапках</string>
+    <string name="folder_only">Только в этой папке и подпапках</string>
     <string name="cancel">Отмена</string>
     <string name="browser_error">Нет доступа к части файлов или нет приложения для открытия</string>
     <string name="empty_folder">Папка пуста</string>

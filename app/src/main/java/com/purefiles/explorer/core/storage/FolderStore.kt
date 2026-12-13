@@ -76,16 +76,18 @@ class FolderStore(private val context: Context) {
         if (!checked(File(parent.path)).isDirectory) throw IOException()
     }
 
-    suspend fun matching(parent: FileRef.Local, query: String): List<FileEntry> = list(parent, query)
+    suspend fun matching(parent: FileRef.Local, query: String, includeDirectories: Boolean = false): List<FileEntry> =
+        list(parent, query, includeDirectories)
 
-    private suspend fun list(parent: FileRef, query: String?): List<FileEntry> = when (parent) {
+    private suspend fun list(parent: FileRef, query: String?, includeDirectories: Boolean = false): List<FileEntry> = when (parent) {
         is FileRef.Local -> {
             val folder = checked(File(parent.path))
             val protectedParent = folder.relativeTo(base).path.equals("Android", true)
             val names = folder.list() ?: throw IOException()
             names.mapNotNull { name ->
                 currentCoroutineContext().ensureActive()
-                if (query != null && !name.contains(query, true)) return@mapNotNull null
+                val matches = query == null || name.contains(query, true)
+                if (!matches && !includeDirectories) return@mapNotNull null
                 val file = File(folder, name)
                 try {
                     if (protectedParent && (file.name.equals("data", true) || file.name.equals("obb", true))) {
@@ -93,7 +95,7 @@ class FolderStore(private val context: Context) {
                     }
                     val stat = Os.lstat(file.path)
                     val dir = OsConstants.S_ISDIR(stat.st_mode)
-                    if (!dir && !OsConstants.S_ISREG(stat.st_mode)) return@mapNotNull null
+                    if (!dir && (!matches || !OsConstants.S_ISREG(stat.st_mode))) return@mapNotNull null
                     val mime = if (dir) Doc.MIME_TYPE_DIR else
                         MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase())
                     FileEntry(FileRef.Local(file.path), file.name, dir, mime,
