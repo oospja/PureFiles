@@ -11,7 +11,7 @@ No ads, accounts or Internet permission
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.1.21-BFA1FF?style=flat-square&labelColor=212121)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack-Compose-82B1FF?style=flat-square&labelColor=212121)
 
-**[Download APK · v1.0.8 · 2.89 MiB](https://github.com/oospja/PureFiles/releases/download/v1.0.8/PureFiles-1.0.8.apk)**　·　[Releases](https://github.com/oospja/PureFiles/releases)　·　[Report a bug](https://github.com/oospja/PureFiles/issues/new)
+**[Download APK · v1.0.9 · 2.90 MiB](https://github.com/oospja/PureFiles/releases/download/v1.0.9/PureFiles-1.0.9.apk)**　·　[Releases](https://github.com/oospja/PureFiles/releases)　·　[Report a bug](https://github.com/oospja/PureFiles/issues/new)
 
 </div>
 
@@ -19,11 +19,11 @@ No ads, accounts or Internet permission
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/home.png" width="270" alt="Home"> | <img src="docs/screenshots/files.png" width="270" alt="Files and folders"> | <img src="docs/screenshots/appearance.png" width="270" alt="Appearance"> |
 
-## New in 1.0.8
+## New in 1.0.9
 
-- Search now covers all accessible storage by default, even when started inside a folder.
-- Turn on “Only this folder and its subfolders” to narrow the results. Closing search resets the scope and filters.
-- Local results show their parent paths. Open matches while the search is still running.
+- Browse local ZIP and JAR archives like folders, including nested directories.
+- Long-press a file or folder, then tap other items to add them to the selection.
+- Tap Extract at the bottom and choose a destination. PureFiles preserves the folder structure and leaves existing files untouched.
 
 ## What you can do
 
@@ -35,7 +35,7 @@ No ads, accounts or Internet permission
 
 ## Install and update
 
-1. Download the [signed APK](https://github.com/oospja/PureFiles/releases/download/v1.0.8/PureFiles-1.0.8.apk) on Android 11 or later.
+1. Download the [signed APK](https://github.com/oospja/PureFiles/releases/download/v1.0.9/PureFiles-1.0.9.apk) on Android 11 or later.
 2. Open the file. If Android asks you to allow installs from this source, you can turn the permission off again after installation.
 3. Open **PureFiles**. Choose a folder through the system picker for read-only access. Grant all-files access to manage shared storage.
 
@@ -52,10 +52,10 @@ Keep the app open during long operations. Text previews support up to 1 MiB. Enc
 
 ## Verify the APK
 
-**SHA-256 · PureFiles-1.0.8.apk**
+**SHA-256 · PureFiles-1.0.9.apk**
 
 ```text
-ffef084a23554a5f3bc395000a71e781c4c2cae13e6d3287b26a8e8d3d83e8f5
+f6052e27c6e3c8c4cfff56d4d87c8165bd08cf87490b3463cef5a970805dc568
 ```
 
 ## Build from source

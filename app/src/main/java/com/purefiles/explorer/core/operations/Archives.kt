@@ -44,7 +44,10 @@ private suspend fun ZipFile.checkedEntries(): List<ZipEntry> {
 suspend fun zipContents(file: File) = ZipFile(file).use { zip -> zip.checkedEntries().map { it.name } }
 
 class Archives(private val local: LocalOperations, private val space: (File) -> Long = ::availableBytes) {
-    suspend fun run(sources: List<File>, folder: File, extract: Boolean, report: (Progress) -> Unit): File {
+    suspend fun run(sources: List<File>, folder: File, extract: Boolean,
+                    selected: Set<String>? = null, report: (Progress) -> Unit): File {
+        require(selected == null || extract && selected.isNotEmpty() &&
+            sources.single().extension.lowercase() in setOf("zip", "jar"))
         require(local.attributes(folder).isDirectory)
         val stem = sources.first().nameWithoutExtension.ifBlank { "Archive" }
         val name = if (extract) stem else "$stem.zip"
@@ -97,7 +100,9 @@ class Archives(private val local: LocalOperations, private val space: (File) -> 
                         }
                     }
                 } else ZipFile(source).use { zip ->
-                    val entries = zip.checkedEntries()
+                    val checked = zip.checkedEntries()
+                    val entries = if (selected == null) checked else checked.filter { it.name in selected }
+                    if (selected != null && entries.size != selected.size) throw ChangedSource()
                     if (space(folder) < RESERVE + entries.sumOf { it.size }) throw NoSpace()
                     create(temp, true)
                     for (entry in entries) {

@@ -67,7 +67,9 @@ fun OperationPanel(ops: Transfers, state: TransferState, browser: BrowserState) 
         Action.DELETE -> R.string.delete_forever
         Action.RENAME -> R.string.rename
     }
-    val summary = stringResource(R.string.source_count, request.sources.first().path, request.sources.size)
+    val summary = if (state.selected != null) request.sources.first().name + " · " +
+        stringResource(R.string.archive_count, state.selected.size, state.entries.orEmpty().size)
+    else stringResource(R.string.source_count, request.sources.first().path, request.sources.size)
     val batchRename = action == Action.RENAME && request.sources.size > 1
     var rename by rememberSaveable(request) { mutableStateOf(if (batchRename) "" else request.sources.first().name) }
     var confirming by remember(request) { mutableStateOf(false) }
@@ -80,7 +82,8 @@ fun OperationPanel(ops: Transfers, state: TransferState, browser: BrowserState) 
                     Icon(painterResource(if (archive) R.drawable.archive else R.drawable.dir), null,
                         tint = MaterialTheme.colorScheme.primary)
                     Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.source_count, request.sources.first().name, request.sources.size),
+                        Text(if (state.selected != null) summary else
+                            stringResource(R.string.source_count, request.sources.first().name, request.sources.size),
                             maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
                         Text(stringResource(R.string.destination, folder?.path ?: stringResource(R.string.folder)),
                             maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
@@ -89,6 +92,9 @@ fun OperationPanel(ops: Transfers, state: TransferState, browser: BrowserState) 
                 }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                    if (state.selected != null) IconButton({ ops.chooseEntries(true) }) {
+                        Icon(painterResource(R.drawable.archive), stringResource(R.string.archive_edit))
+                    }
                     TextButton(ops::cancel) { Text(stringResource(R.string.cancel)) }
                     Button({ confirming = true }, enabled = folder != null && !browser.loading &&
                         browser.error == null && browser.search == null && browser.category == null) {

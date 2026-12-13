@@ -11,6 +11,10 @@ data class Request(val action: Action, val sources: List<File>, val directories:
 data class Decision(val conflict: Conflict, val repeat: Boolean)
 data class TransferState(
     val request: Request? = null,
+    val archivePath: String = "",
+    val choosing: Boolean = false,
+    val entries: List<String>? = null,
+    val selected: Set<String>? = null,
     val running: Boolean = false,
     val collision: Collision? = null,
     val progress: Progress? = null,
@@ -35,11 +39,44 @@ class Transfers internal constructor(
     fun prepare(action: Action, sources: Collection<FileRef>, directories: Set<FileRef> = emptySet()) {
         if (sources.isEmpty() || mutable.value.running || sources.any { it !is FileRef.Local }) return
         val files = sources.map { File((it as FileRef.Local).path) }
-        mutable.value = TransferState(request = Request(action, files, directories.map { File((it as FileRef.Local).path) }.toSet()))
+        job?.cancel()
+        val request = Request(action, files, directories.map { File((it as FileRef.Local).path) }.toSet())
+        val choose = action == Action.EXTRACT && files.single().extension.lowercase() in setOf("zip", "jar")
+        mutable.value = TransferState(request = request, choosing = choose)
+        if (choose) job = scope.launch {
+            try {
+                val names = withContext(Dispatchers.IO) {
+                    val engine = LocalOperations(Environment.getExternalStorageDirectory(),
+                        allowed = { Environment.isExternalStorageManager() })
+                    require(engine.attributes(files.single()).isRegularFile)
+                    zipContents(files.single())
+                }
+                mutable.update { it.copy(entries = names, selected = emptySet()) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                mutable.update { it.copy(choosing = false, finished = true,
+                    failure = if (e is SecurityException) Failure.ACCESS else Failure.IO) }
+            }
+        }
+    }
+
+    fun browseArchive(path: String) {
+        mutable.update { it.copy(archivePath = path) }
+    }
+
+    fun chooseEntries(choose: Boolean) {
+        if (!choose && mutable.value.selected.isNullOrEmpty()) return
+        mutable.update { it.copy(choosing = choose) }
+    }
+
+    fun selectEntries(names: Set<String>) {
+        mutable.update { it.copy(selected = names) }
     }
 
     fun cancel() {
-        if (mutable.value.running) job?.cancel() else mutable.value = TransferState()
+        job?.cancel()
+        if (!mutable.value.running) mutable.value = TransferState()
     }
 
     fun decide(policy: Conflict, repeat: Boolean) {
@@ -49,6 +86,8 @@ class Transfers internal constructor(
     fun execute(destination: FileRef.Local?, name: String? = null) {
         val request = mutable.value.request ?: return
         if (mutable.value.running || mutable.value.finished) return
+        val selected = mutable.value.selected
+        if (mutable.value.choosing || selected?.isEmpty() == true) return
         mutable.value = TransferState(request, running = true)
         job = scope.launch {
             var policy: Decision? = null
@@ -58,7 +97,7 @@ class Transfers internal constructor(
                         allowed = { Environment.isExternalStorageManager() })
                     if (request.action == Action.PACK || request.action == Action.EXTRACT) {
                         val target = Archives(engine).run(request.sources, File(requireNotNull(destination).path),
-                            request.action == Action.EXTRACT) { item -> mutable.update { it.copy(progress = item) } }
+                            request.action == Action.EXTRACT, selected) { item -> mutable.update { it.copy(progress = item) } }
                         mutable.update { it.copy(completed = request.sources.size, progress = Progress(target.name, 0, 0)) }
                         return@withContext
                     }

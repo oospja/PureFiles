@@ -64,10 +64,18 @@ fun Browser(model: BrowserModel, access: Access, settings: () -> Unit, home: () 
             catch (_: SecurityException) { model.failed() }
         }
     }
-    LaunchedEffect(operation.request) {
+    LaunchedEffect(operation.request, operation.choosing) {
+        if (operation.choosing) return@LaunchedEffect
+        if (operation.request?.action == Action.EXTRACT && state.search != null && category == null) {
+            model.search(null)
+        }
         val action = operation.request?.action
         if (category != null && (action == Action.COPY ||
                 action == Action.MOVE || action == Action.PACK || action == Action.EXTRACT)) model.up(0)
+    }
+    if (operation.choosing) {
+        ArchivePicker(operation, model.transfers)
+        return
     }
     var creating by remember { mutableStateOf<Boolean?>(null) }
     creating?.let { directory ->

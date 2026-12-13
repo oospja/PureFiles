@@ -1,5 +1,15 @@
 # Изменения PureFiles
 
+## 1.0.9 · 13.12.2026
+
+- Открывайте локальные ZIP и JAR как папки и переходите по вложенным каталогам.
+- Зажмите файл или папку, затем коснитесь других элементов, чтобы добавить их к выделению.
+- Нажмите «Распаковать» внизу экрана и выберите папку назначения. PureFiles сохранит структуру каталогов и не перезапишет существующие файлы.
+
+- Browse local ZIP and JAR archives like folders, including nested directories.
+- Long-press a file or folder, then tap other items to add them to the selection.
+- Tap Extract at the bottom and choose a destination. PureFiles preserves the folder structure and leaves existing files untouched.
+
 ## 1.0.8 · 13.12.2026
 
 - Поиск по умолчанию охватывает всю доступную память, даже если вы начали его внутри папки.

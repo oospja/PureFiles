@@ -177,4 +177,8 @@
     <string name="more">Ещё</string>
     <string name="batch_name">Общее имя</string>
     <string name="batch_hint">Выбрано элементов · %1$d. Номера добавятся по порядку в списке. Расширения сохранятся.</string>
+    <string name="archive_count">Выбрано %1$d из %2$d</string>
+    <string name="archive_edit">Изменить выбор</string>
+    <string name="unpack_selected">Распаковать</string>
+    <string name="archive_hold">Зажмите файл, чтобы выделить его</string>
 </resources>

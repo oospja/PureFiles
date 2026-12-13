@@ -1,6 +1,7 @@
 package com.purefiles.explorer
 
 import com.purefiles.explorer.core.operations.*
+import com.purefiles.explorer.feature.browser.archiveChildren
 import kotlinx.coroutines.*
 import org.junit.*
 import org.junit.Assert.*
@@ -55,6 +56,40 @@ class ArchiveTest {
             names.forEach { out.putNextEntry(ZipEntry(it)); out.write(42); out.closeEntry() }
         }
         return file
+    }
+
+    @Test fun archiveFoldersKeepExactDescendantsAndEmptyDirectories() {
+        val names = listOf("root.txt", "a/x", "a/sub/y", "ab/x", "empty/", "a/")
+        val rootRows = archiveChildren(names, "")
+        assertEquals(listOf("a/", "ab/", "empty/", "root.txt"), rootRows.keys.toList())
+        assertEquals(listOf("a/x", "a/sub/y", "a/"), rootRows["a/"])
+        assertEquals(listOf("a/sub/", "a/x"), archiveChildren(names, "a/").keys.toList())
+        assertTrue(archiveChildren(names, "empty/").isEmpty())
+    }
+
+    @Test fun selectedPathsKeepParentsAndExcludeSiblings() = runBlocking {
+        val file = zip("a/x", "b/x", "a/y")
+        val dest = root.resolve("dest").apply { mkdir() }
+        val out = archives.run(listOf(file), dest, true, setOf("a/x", "a/y")) {}
+        assertEquals(dest, out.parentFile)
+        assertEquals(42, out.resolve("a/x").readBytes().single().toInt())
+        assertTrue(out.resolve("a/y").isFile)
+        assertFalse(out.resolve("b").exists())
+    }
+
+    @Test fun rejectsEmptyMissingAndUnsafeSelections() {
+        val file = zip("ok")
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { archives.run(listOf(file), root, true, emptySet()) {} }
+        }
+        assertThrows(ChangedSource::class.java) {
+            runBlocking { archives.run(listOf(file), root, true, setOf("missing")) {} }
+        }
+        zip("ok", "../outside")
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { archives.run(listOf(file), root, true, setOf("ok")) {} }
+        }
+        assertEquals(listOf(file), root.listFiles()!!.toList())
     }
 
     @Test fun roundTripWithConflict() = runBlocking {

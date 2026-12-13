@@ -146,6 +146,8 @@ private fun Shell(state: ScreenState, model: FilesViewModel, browser: BrowserMod
         }
     }
     Scaffold(bottomBar = {
+        val transfer by browser.transfers.state.collectAsStateWithLifecycle()
+        if (tab == Tab.Files && transfer.choosing) return@Scaffold
         val files by browser.state.collectAsStateWithLifecycle()
         if (ready && tab == Tab.Files && !binOpen && files.selected.size > 1 && (access?.full == true || access?.tree != null)) {
             SelectionBar(browser, files)

@@ -313,6 +313,12 @@ class BrowserModel(app: Application) : AndroidViewModel(app) {
             load(state.endSearch().copy(path = path, category = null,
                 entryDepth = if (state.search == null) state.entryDepth else 1))
         } else {
+            if (item.ref is FileRef.Local && com.purefiles.explorer.core.operations.canExtract(item.name)
+                && transfers.state.value.request == null) {
+                transfers.prepare(com.purefiles.explorer.core.operations.Action.EXTRACT, listOf(item.ref))
+                if (current.items.isEmpty() && current.search == null) reload()
+                return
+            }
             val file = item.copy(mime = resolvedType(item.name, item.mime))
             if (file.mime in playableTypes) {
                 playback.open(file)

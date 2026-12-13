@@ -177,4 +177,8 @@
     <string name="more">More</string>
     <string name="batch_name">Common name</string>
     <string name="batch_hint">Items to rename · %1$d. Numbers are added in list order. File extensions are kept.</string>
+    <string name="archive_count">Selected %1$d of %2$d</string>
+    <string name="archive_edit">Change selection</string>
+    <string name="unpack_selected">Extract</string>
+    <string name="archive_hold">Touch and hold to select files</string>
 </resources>
