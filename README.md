@@ -34,12 +34,6 @@
 - **Просмотр.** Открывайте фото JPEG, PNG и WebP, текст UTF-8, PDF и содержимое ZIP. Для остальных форматов можно выбрать другое приложение.
 - **Оформление.** Выбирайте AMOLED, светлую, тёмную или системную тему. Настраивайте акцент, размер значков и плотность списка.
 
-| Сетка | Фильтры поиска | Групповые операции |
-|:---:|:---:|:---:|
-| <img src="docs/screenshots/grid.png" width="270" alt="Сетка"> | <img src="docs/screenshots/search.png" width="270" alt="Фильтры поиска"> | <img src="docs/screenshots/actions.png" width="270" alt="Групповые операции"> |
-
-Снимки сделаны на Redmi Note 14 Pro 4G с Android 16 и HyperOS 3. Для демонстрации операций создана папка с примерами.
-
 ## Установка и обновление
 
 1. Скачайте [подписанный APK](https://github.com/oospja/PureFiles/releases/download/v1.0.6/PureFiles-1.0.6.apk) на устройство с Android 11 или новее.
