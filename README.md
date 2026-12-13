@@ -11,7 +11,7 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.1.21-BFA1FF?style=flat-square&labelColor=212121)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack-Compose-82B1FF?style=flat-square&labelColor=212121)
 
-**[Скачать APK · v1.0.6 · 2.87 MiB](https://github.com/oospja/PureFiles/releases/download/v1.0.6/PureFiles-1.0.6.apk)**　·　[Релизы](https://github.com/oospja/PureFiles/releases)　·　[Сообщить об ошибке](https://github.com/oospja/PureFiles/issues/new)
+**[Скачать APK · v1.0.7 · 2.89 MiB](https://github.com/oospja/PureFiles/releases/download/v1.0.7/PureFiles-1.0.7.apk)**　·　[Релизы](https://github.com/oospja/PureFiles/releases)　·　[Сообщить об ошибке](https://github.com/oospja/PureFiles/issues/new)
 
 </div>
 
@@ -19,12 +19,11 @@
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/home.png" width="270" alt="Главная"> | <img src="docs/screenshots/files.png" width="270" alt="Файлы и папки"> | <img src="docs/screenshots/appearance.png" width="270" alt="Оформление"> |
 
-## Что нового в 1.0.6
+## Что нового в 1.0.7
 
-- В «Файлах» сортировка доступна над списком, а действия с файлом открываются снизу. Обновлены Главная, Избранное и Настройки.
-- Редактор TXT сохраняет отдельную копию. ODT, CSV, Markdown, JSON и XML открываются в текстовом режиме.
-- Панели просмотра скрываются через пять секунд. В плеере появилась перемотка на 10 секунд.
-- Создание ZIP и распаковка ZIP, JAR и GZIP поддерживают до 5 ГиБ несжатых данных. Для предпросмотра ZIP действует лимит 128 МиБ.
+- При выборе нескольких файлов внизу доступны «Удалить», «Переместить» и «Ещё». В «Ещё» можно переименовать группу с нумерацией и сохранением расширений.
+- Флажок выделяет все элементы. Меню одного выбранного файла открывается рядом с ним.
+- Корзина открывается с Главной. Исправлено зависание индикатора обновления на Главной и в Избранном.
 
 ## Что умеет PureFiles
 
@@ -36,7 +35,7 @@
 
 ## Установка и обновление
 
-1. Скачайте [подписанный APK](https://github.com/oospja/PureFiles/releases/download/v1.0.6/PureFiles-1.0.6.apk) на устройство с Android 11 или новее.
+1. Скачайте [подписанный APK](https://github.com/oospja/PureFiles/releases/download/v1.0.7/PureFiles-1.0.7.apk) на устройство с Android 11 или новее.
 2. Откройте файл. Если Android запросит разрешение на установку из этого источника, его можно отключить сразу после установки.
 3. Запустите **«Мои файлы»**. Для чтения отдельной папки выберите её через системное окно. Полный доступ нужен для управления файлами в общей памяти.
 
@@ -53,10 +52,10 @@
 
 ## Проверка APK
 
-**SHA-256 · PureFiles-1.0.6.apk**
+**SHA-256 · PureFiles-1.0.7.apk**
 
 ```text
-622945bfd609cf9095d574512192bce193b69b2b49e2688507f855240f3f5d1e
+be09b3eb04b6915352ccefae52c9b9eb21acf88dd0c9bee04bf5abe5a4609609
 ```
 
 ## Сборка из исходников

@@ -117,7 +117,7 @@
     <string-array name="accents"><item>Green</item><item>Teal</item><item>Blue</item><item>Purple</item><item>Pink</item><item>Orange</item></string-array>
     <string name="trash">Trash</string>
     <string name="to_trash">Move to trash</string>
-    <string name="trash_warning">Clearing app data or uninstalling PureFiles permanently deletes trash contents. Restore from Settings → Trash. Existing files are kept under separate names.</string>
+    <string name="trash_warning">Clearing app data or uninstalling PureFiles permanently deletes trash contents. Restore from Home → Trash. Existing files are kept under separate names.</string>
     <string name="trash_failed">No fallback deletion. You can separately select permanent deletion.</string>
     <string name="trash_empty">Trash is empty</string>
     <string name="trash_clear">Empty trash</string>
@@ -156,7 +156,6 @@
     <string name="settings_failure">Could not transfer settings. Check the file and access permissions.</string>
     <string name="settings_app">App</string>
     <string name="settings_transfer">Transfer settings</string>
-    <string name="trash_hint">Restore or permanently delete files</string>
     <string name="folder_hint">Read a folder via the system picker</string>
     <string name="edit_text_file">Edit</string>
     <string name="save_copy">Save copy</string>
@@ -175,4 +174,7 @@
     <string name="sort_by">Sort</string>
     <string name="export_detail">Save appearance and file view preferences</string>
     <string name="import_detail">Restore preferences from a file</string>
+    <string name="more">More</string>
+    <string name="batch_name">Common name</string>
+    <string name="batch_hint">Items to rename · %1$d. Numbers are added in list order. File extensions are kept.</string>
 </resources>

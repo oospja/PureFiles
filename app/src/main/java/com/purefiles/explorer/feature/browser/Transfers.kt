@@ -7,7 +7,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import java.io.File
 
-data class Request(val action: Action, val sources: List<File>)
+data class Request(val action: Action, val sources: List<File>, val directories: Set<File> = emptySet())
 data class Decision(val conflict: Conflict, val repeat: Boolean)
 data class TransferState(
     val request: Request? = null,
@@ -32,10 +32,10 @@ class Transfers internal constructor(
     private var job: Job? = null
     private var answer: CompletableDeferred<Decision>? = null
 
-    fun prepare(action: Action, sources: Collection<FileRef>) {
+    fun prepare(action: Action, sources: Collection<FileRef>, directories: Set<FileRef> = emptySet()) {
         if (sources.isEmpty() || mutable.value.running || sources.any { it !is FileRef.Local }) return
         val files = sources.map { File((it as FileRef.Local).path) }
-        mutable.value = TransferState(request = Request(action, files))
+        mutable.value = TransferState(request = Request(action, files, directories.map { File((it as FileRef.Local).path) }.toSet()))
     }
 
     fun cancel() {
@@ -63,7 +63,16 @@ class Transfers internal constructor(
                         return@withContext
                     }
                     val paths = request.sources.toSet()
-                    for (source in request.sources) {
+                    val names = if (request.action == Action.RENAME && request.sources.size > 1) {
+                        require(validName(requireNotNull(name)))
+                        request.sources.mapIndexed { index, source ->
+                            ensureActive()
+                            val directory = engine.attributes(source).isDirectory
+                            if (directory != (source in request.directories)) throw ChangedSource()
+                            numberedName(name, index, source.name, directory).also { require(validName(it)) }
+                        }
+                    } else null
+                    for ((index, source) in request.sources.withIndex()) {
                         ensureActive()
                         if (generateSequence(source.parentFile) { it.parentFile }.any { it in paths }) {
                             mutable.update { it.copy(skipped = it.skipped + 1) }
@@ -73,7 +82,7 @@ class Transfers internal constructor(
                         val done = if (request.action == Action.TRASH) {
                             trash().put(source) { item -> mutable.update { it.copy(progress = item) } }
                             true
-                        } else engine.perform(request.action, source, destination?.let { File(it.path) }, name,
+                        } else engine.perform(request.action, source, destination?.let { File(it.path) }, names?.get(index) ?: name,
                             resolve = { collision ->
                                 val previous = policy
                                 if (previous != null && (previous.conflict != Conflict.REPLACE || collision.replaceable)) {

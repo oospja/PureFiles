@@ -1,5 +1,15 @@
 # Изменения PureFiles
 
+## 1.0.7 · 13.12.2026
+
+- При выборе нескольких файлов внизу доступны «Удалить», «Переместить» и «Ещё». В «Ещё» можно переименовать группу с нумерацией и сохранением расширений.
+- Флажок выделяет все элементы. Меню одного выбранного файла открывается рядом с ним.
+- Корзина открывается с Главной. Исправлено зависание индикатора обновления на Главной и в Избранном.
+
+- Select multiple files to access Delete, Move and More. Choose More → Rename to number files while preserving extensions.
+- Use the checkbox to select all items. A single selected file has its own menu beside it.
+- Access Trash from Home. Fixed a stuck refresh indicator on Home and Favorites.
+
 ## 1.0.6 · 13.12.2026
 
 - Главная показывает даты папок и расположение недавних файлов. В браузере появились строка сортировки, сетка с плитками и нижняя панель действий. В избранном папки и файлы разделены.

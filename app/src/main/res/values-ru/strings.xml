@@ -117,7 +117,7 @@
     <string-array name="accents"><item>Зелёный</item><item>Бирюзовый</item><item>Синий</item><item>Фиолетовый</item><item>Розовый</item><item>Оранжевый</item></string-array>
     <string name="trash">Корзина</string>
     <string name="to_trash">В корзину</string>
-    <string name="trash_warning">Очистка данных или удаление PureFiles уничтожит содержимое корзины. Восстановление — в Настройках → Корзина. При совпадении имён сохраняются обе версии.</string>
+    <string name="trash_warning">Очистка данных или удаление PureFiles уничтожит содержимое корзины. Восстановление — в разделе «Главная» → «Корзина». При совпадении имён сохраняются обе версии.</string>
     <string name="trash_failed">Безвозвратное удаление не выполнялось. Его можно выбрать отдельно в меню.</string>
     <string name="trash_empty">Корзина пуста</string>
     <string name="trash_clear">Очистить корзину</string>
@@ -156,7 +156,6 @@
     <string name="settings_failure">Не удалось перенести настройки. Проверьте файл и права доступа.</string>
     <string name="settings_app">Приложение</string>
     <string name="settings_transfer">Перенос настроек</string>
-    <string name="trash_hint">Вернуть или удалить файлы</string>
     <string name="folder_hint">Чтение через системное окно</string>
     <string name="edit_text_file">Изменить</string>
     <string name="save_copy">Сохранить копию</string>
@@ -175,4 +174,7 @@
     <string name="sort_by">Сортировка</string>
     <string name="export_detail">Сохранить тему и вид списка</string>
     <string name="import_detail">Восстановить настройки из файла</string>
+    <string name="more">Ещё</string>
+    <string name="batch_name">Общее имя</string>
+    <string name="batch_hint">Выбрано элементов · %1$d. Номера добавятся по порядку в списке. Расширения сохранятся.</string>
 </resources>

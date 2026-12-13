@@ -146,7 +146,10 @@ private fun Shell(state: ScreenState, model: FilesViewModel, browser: BrowserMod
         }
     }
     Scaffold(bottomBar = {
-        if (ready) NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+        val files by browser.state.collectAsStateWithLifecycle()
+        if (ready && tab == Tab.Files && !binOpen && files.selected.size > 1 && (access?.full == true || access?.tree != null)) {
+            SelectionBar(browser, files)
+        } else if (ready) NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
             Tab.entries.forEach { item ->
                 val largeText = LocalDensity.current.fontScale > 1.45f
                 NavigationBarItem(tab == item, { binOpen = false
@@ -213,11 +216,6 @@ private fun Shell(state: ScreenState, model: FilesViewModel, browser: BrowserMod
                     if (tab == Tab.Settings) {
                         SettingsGroup(R.string.settings_app) {
                             AppearanceRow { customizing = true }
-                            if (access.full) {
-                                SettingsDivider()
-                                SettingsRow(R.drawable.pref_trash, stringResource(R.string.trash),
-                                    stringResource(R.string.trash_hint)) { binOpen = true }
-                            }
                         }
                     }
                     val volumes by model.removable.collectAsStateWithLifecycle()

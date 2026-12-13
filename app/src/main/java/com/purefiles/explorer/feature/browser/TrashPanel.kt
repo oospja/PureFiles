@@ -66,7 +66,6 @@ fun TrashPanel(controller: TrashController, close: () -> Unit) {
         item {
             TextButton(close) { Text(stringResource(R.string.back)) }
             Text(stringResource(R.string.trash), style = MaterialTheme.typography.headlineMedium)
-            Text(stringResource(R.string.trash_warning))
             when {
                 state.busy -> {
                     LinearProgressIndicator()

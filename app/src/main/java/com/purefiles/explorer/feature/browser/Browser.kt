@@ -92,25 +92,10 @@ fun Browser(model: BrowserModel, access: Access, settings: () -> Unit, home: () 
             IconButton(back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
             if (selecting) {
                 Text(state.selected.size.toString(), Modifier.weight(1f))
-                val chosen = remember(state.selected, state.items) { state.items.filter { it.ref in state.selected } }
-                val local = state.selected.all { it is FileRef.Local }
-                val canShare = chosen.none { it.directory } && chosen.size in 1..com.purefiles.explorer.integration.MAX_ATTACHMENTS
-                if (operation.request == null && (local || canShare)) Box {
-                    IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, stringResource(R.string.options)) }
-                    DropdownMenu(menu, { menu = false }) {
-                        if (canShare) DropdownMenuItem({ Text(stringResource(R.string.share_files)) }, {
-                            menu = false
-                            model.send(chosen)
-                        })
-                        if (local) OperationMenu(state.selected.size, chosen.singleOrNull()?.let { !it.directory && canExtract(it.name) } == true) {
-                            menu = false
-                            model.transfers.prepare(it, state.selected)
-                            model.clear()
-                        }
-                    }
-                }
-                TextButton(model::all) { Text(stringResource(R.string.all)) }
-                TextButton(model::clear) { Text(stringResource(R.string.clear)) }
+                val all = state.items.isNotEmpty() && state.selected.size == state.items.size
+                val label = stringResource(if (all) R.string.clear else R.string.all)
+                Checkbox(checked = all, onCheckedChange = { if (it) model.all() else model.clear() },
+                    modifier = Modifier.semantics { contentDescription = label })
             } else {
                 Text(categoryTitle ?: state.path.lastOrNull()?.name ?: root, Modifier.weight(1f),
                     style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -242,7 +227,28 @@ fun Browser(model: BrowserModel, access: Access, settings: () -> Unit, home: () 
                     }
                     var options by remember { mutableStateOf(false) }
                     val more: @Composable () -> Unit = {
-                        if (!selecting && !state.loading) Box {
+                        if (marked && state.selected.size == 1 && !state.loading) Box {
+                            IconButton({ options = true }) {
+                                Icon(Icons.Default.MoreVert, stringResource(R.string.entry_options, entry.name))
+                            }
+                            DropdownMenu(options, { options = false }) {
+                                if (!entry.directory) DropdownMenuItem({ Text(stringResource(R.string.share_files)) }, {
+                                    options = false
+                                    model.send(listOf(entry))
+                                }, leadingIcon = { Icon(Icons.Default.Share, null) })
+                                if (operation.request == null && entry.ref is FileRef.Local) {
+                                    OperationMenu(1, !entry.directory && canExtract(entry.name)) {
+                                        options = false
+                                        model.transfers.prepare(it, listOf(entry.ref))
+                                        model.clear()
+                                    }
+                                }
+                                DropdownMenuItem({ Text(stringResource(R.string.clear)) }, {
+                                    options = false
+                                    model.clear()
+                                }, leadingIcon = { Icon(Icons.Default.Close, null) })
+                            }
+                        } else if (!selecting && !state.loading) Box {
                             IconButton({ options = true }) {
                                 Icon(Icons.Default.MoreVert, stringResource(R.string.entry_options, entry.name), tint = colors.onSurfaceVariant)
                             }

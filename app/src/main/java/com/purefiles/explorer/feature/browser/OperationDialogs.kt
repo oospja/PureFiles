@@ -21,23 +21,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.purefiles.explorer.R
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.purefiles.explorer.integration.MAX_ATTACHMENTS
 import com.purefiles.explorer.core.model.*
 import com.purefiles.explorer.core.operations.*
 
 @Composable
-fun OperationMenu(count: Int, extractable: Boolean, choose: (Action) -> Unit) {
+fun OperationMenu(count: Int, extractable: Boolean, batch: Boolean = false, choose: (Action) -> Unit) {
     @Composable fun command(label: Int, action: Action, symbol: @Composable () -> Unit) {
         DropdownMenuItem({ Text(stringResource(label), color = if (action == Action.DELETE)
             MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface) },
             { choose(action) }, leadingIcon = symbol)
     }
     command(R.string.copy, Action.COPY) { Icon(painterResource(R.drawable.copy_file), null) }
-    command(R.string.move, Action.MOVE) { Icon(painterResource(R.drawable.pref_folder), null) }
-    if (count == 1) command(R.string.rename, Action.RENAME) { Icon(Icons.Default.Edit, null) }
+    if (!batch) command(R.string.move, Action.MOVE) { Icon(painterResource(R.drawable.pref_folder), null) }
+    if (count == 1 || batch) command(R.string.rename, Action.RENAME) { Icon(Icons.Default.Edit, null) }
     command(R.string.pack_zip, Action.PACK) { Icon(painterResource(R.drawable.archive), null) }
     if (extractable) command(R.string.extract_archive, Action.EXTRACT) { Icon(painterResource(R.drawable.pref_export), null) }
     HorizontalDivider()
-    command(R.string.to_trash, Action.TRASH) { Icon(painterResource(R.drawable.pref_trash), null) }
+    if (!batch) command(R.string.to_trash, Action.TRASH) { Icon(painterResource(R.drawable.pref_trash), null) }
     command(R.string.delete_forever, Action.DELETE) { Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error) }
 }
 
@@ -66,7 +68,8 @@ fun OperationPanel(ops: Transfers, state: TransferState, browser: BrowserState) 
         Action.RENAME -> R.string.rename
     }
     val summary = stringResource(R.string.source_count, request.sources.first().path, request.sources.size)
-    var rename by rememberSaveable(request) { mutableStateOf(request.sources.first().name) }
+    val batchRename = action == Action.RENAME && request.sources.size > 1
+    var rename by rememberSaveable(request) { mutableStateOf(if (batchRename) "" else request.sources.first().name) }
     var confirming by remember(request) { mutableStateOf(false) }
     val archive = action == Action.PACK || action == Action.EXTRACT
     val transferring = archive || action == Action.COPY || action == Action.MOVE
@@ -158,9 +161,19 @@ fun OperationPanel(ops: Transfers, state: TransferState, browser: BrowserState) 
                             }
                         } else LinearProgressIndicator(Modifier.fillMaxWidth())
                     }
-                    action == Action.RENAME -> OutlinedTextField(rename, { rename = it },
-                        singleLine = true, label = { Text(stringResource(R.string.entry_name)) },
-                        isError = !validName(rename))
+                    action == Action.RENAME -> {
+                        OutlinedTextField(rename, { rename = it }, singleLine = true,
+                            label = { Text(stringResource(if (batchRename) R.string.batch_name else R.string.entry_name)) },
+                            isError = rename.isNotEmpty() && !validName(rename))
+                        if (batchRename) {
+                            Text(stringResource(R.string.batch_hint, request.sources.size))
+                            if (validName(rename)) request.sources.take(3).forEachIndexed { index, file ->
+                                val next = numberedName(rename, index, file.name, file in request.directories)
+                                Text(next, color = if (validName(next)) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
                     else -> {
                         Text(summary, style = MaterialTheme.typography.bodyMedium)
                         if (transferring) {
@@ -189,7 +202,7 @@ fun OperationPanel(ops: Transfers, state: TransferState, browser: BrowserState) 
             if (state.finished) TextButton(ops::cancel) { Text(stringResource(android.R.string.ok)) }
             else if (!state.running) TextButton({
                 ops.execute(folder, rename)
-            }, enabled = action != Action.RENAME || validName(rename) && rename != request.sources.first().name) {
+            }, enabled = action != Action.RENAME || validName(rename) && (batchRename || rename != request.sources.first().name)) {
                 Text(stringResource(confirm), color = if (action == Action.DELETE)
                     MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
             }
@@ -198,4 +211,40 @@ fun OperationPanel(ops: Transfers, state: TransferState, browser: BrowserState) 
             if (!state.finished) TextButton(ops::cancel) { Text(stringResource(R.string.cancel)) }
         }
     )
+}
+@Composable
+internal fun SelectionBar(model: BrowserModel, state: BrowserState) {
+    val chosen = remember(state.items, state.selected) { state.items.filter { it.ref in state.selected } }
+    val transfer by model.transfers.state.collectAsStateWithLifecycle()
+    val enabled = transfer.request == null && !state.loading && chosen.size == state.selected.size
+    val writable = chosen.all { it.ref is FileRef.Local }
+    val shareable = chosen.size <= MAX_ATTACHMENTS && chosen.none { it.directory }
+    var more by remember(state.selected) { mutableStateOf(false) }
+    fun prepare(action: Action) {
+        more = false
+        model.transfers.prepare(action, chosen.map { it.ref },
+            if (action == Action.RENAME) chosen.filter { it.directory }.map { it.ref }.toSet() else emptySet())
+        model.clear()
+    }
+    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+        NavigationBarItem(false, { prepare(Action.TRASH) }, enabled = enabled && writable,
+            icon = { Icon(Icons.Default.Delete, null) }, label = { Text(stringResource(R.string.delete)) })
+        NavigationBarItem(false, { prepare(Action.MOVE) }, enabled = enabled && writable,
+            icon = { Icon(painterResource(R.drawable.pref_folder), null) }, label = { Text(stringResource(R.string.move)) })
+        NavigationBarItem(false, { more = true }, enabled = enabled && (writable || shareable),
+            icon = {
+                Box {
+                    Icon(Icons.Default.MoreVert, null)
+                    DropdownMenu(more, { more = false }) {
+                        if (shareable) {
+                            DropdownMenuItem({ Text(stringResource(R.string.share_files)) }, {
+                                more = false
+                                model.send(chosen)
+                            }, leadingIcon = { Icon(Icons.Default.Share, null) })
+                        }
+                        if (writable) OperationMenu(chosen.size, false, batch = true, choose = ::prepare)
+                    }
+                }
+            }, label = { Text(stringResource(R.string.more)) })
+    }
 }

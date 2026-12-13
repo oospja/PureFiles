@@ -11,7 +11,7 @@ No ads, accounts or Internet permission
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.1.21-BFA1FF?style=flat-square&labelColor=212121)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack-Compose-82B1FF?style=flat-square&labelColor=212121)
 
-**[Download APK · v1.0.6 · 2.87 MiB](https://github.com/oospja/PureFiles/releases/download/v1.0.6/PureFiles-1.0.6.apk)**　·　[Releases](https://github.com/oospja/PureFiles/releases)　·　[Report a bug](https://github.com/oospja/PureFiles/issues/new)
+**[Download APK · v1.0.7 · 2.89 MiB](https://github.com/oospja/PureFiles/releases/download/v1.0.7/PureFiles-1.0.7.apk)**　·　[Releases](https://github.com/oospja/PureFiles/releases)　·　[Report a bug](https://github.com/oospja/PureFiles/issues/new)
 
 </div>
 
@@ -19,12 +19,11 @@ No ads, accounts or Internet permission
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/home.png" width="270" alt="Home"> | <img src="docs/screenshots/files.png" width="270" alt="Files and folders"> | <img src="docs/screenshots/appearance.png" width="270" alt="Appearance"> |
 
-## New in 1.0.6
+## New in 1.0.7
 
-- Sort files above the list and open file actions in a bottom sheet. Home, Favorites and Settings have been refreshed.
-- Edit TXT files and save a separate copy. Read ODT, CSV, Markdown, JSON and XML as text.
-- Viewer controls hide after five seconds. Skip forward or back 10 seconds during playback.
-- Create ZIP files and extract ZIP, JAR and GZIP archives with up to 5 GiB of uncompressed data. ZIP preview is limited to 128 MiB.
+- Select multiple files to access Delete, Move and More. Choose More → Rename to number files while preserving extensions.
+- Use the checkbox to select all items. A single selected file has its own menu beside it.
+- Access Trash from Home. Fixed a stuck refresh indicator on Home and Favorites.
 
 ## What you can do
 
@@ -36,7 +35,7 @@ No ads, accounts or Internet permission
 
 ## Install and update
 
-1. Download the [signed APK](https://github.com/oospja/PureFiles/releases/download/v1.0.6/PureFiles-1.0.6.apk) on Android 11 or later.
+1. Download the [signed APK](https://github.com/oospja/PureFiles/releases/download/v1.0.7/PureFiles-1.0.7.apk) on Android 11 or later.
 2. Open the file. If Android asks you to allow installs from this source, you can turn the permission off again after installation.
 3. Open **PureFiles**. Choose a folder through the system picker for read-only access. Grant all-files access to manage shared storage.
 
@@ -53,10 +52,10 @@ Keep the app open during long operations. Text previews support up to 1 MiB. Enc
 
 ## Verify the APK
 
-**SHA-256 · PureFiles-1.0.6.apk**
+**SHA-256 · PureFiles-1.0.7.apk**
 
 ```text
-622945bfd609cf9095d574512192bce193b69b2b49e2688507f855240f3f5d1e
+be09b3eb04b6915352ccefae52c9b9eb21acf88dd0c9bee04bf5abe5a4609609
 ```
 
 ## Build from source

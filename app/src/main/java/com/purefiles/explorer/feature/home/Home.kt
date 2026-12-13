@@ -15,7 +15,6 @@ import androidx.compose.material3.*
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextAlign
@@ -94,15 +93,14 @@ fun LibraryScreen(model: BrowserModel, access: Access, favorites: Boolean, open:
         history -> state.recent
         else -> state.recent.take(5)
     }
-    val scope = rememberCoroutineScope()
     var refreshing by remember { mutableStateOf(false) }
     val refreshLabel = stringResource(R.string.refresh)
-    val update: () -> Unit = {
-        if (!refreshing) {
-            refreshing = true
-            scope.launch {
-                try { refresh() } finally { refreshing = false }
-            }
+    val update: () -> Unit = { refreshing = true }
+    // Commit the active state to PullToRefreshBox before a fast refresh can finish.
+    // Otherwise both writes can land in one frame and leave the pull at its threshold.
+    LaunchedEffect(refreshing) {
+        if (refreshing) {
+            try { refresh() } finally { refreshing = false }
         }
     }
     val content: @Composable () -> Unit = {
